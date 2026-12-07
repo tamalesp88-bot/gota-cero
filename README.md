@@ -34,6 +34,7 @@ Cámbialas o elimínalas antes de usar el sistema con datos reales.
 - **Efectos**: pantalla de carga con gota que cae, login con gota 3D y órbitas, fondo con plancton y burbujas, ondas al hacer clic, cursor personalizado en forma de gota, tarjetas que se inclinan en 3D con reflejo, números que cuentan solos y gráficas que se dibujan.
 - **Modo ligero automático**: si el equipo va lento se apagan los efectos pesados sin perder funciones.
 - **Easter eggs**: hay 9 secretos escondidos con sonidos y logros. El menú del avatar muestra cuántos llevas encontrados.
+- **Registro de cuentas**: en la pantalla de acceso, la pestaña *Crear cuenta* permite que cualquier persona se registre (entra como **Alumno**; Dirección le asigna otro rol en *Usuarios*). La API expone `POST ?r=register`.
 - **Listo para Render** con `DATABASE_URL` (ver docs/08).
 
 ## Novedades de la versión 3

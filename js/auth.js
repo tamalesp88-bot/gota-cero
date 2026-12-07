@@ -109,6 +109,29 @@
       return { ok: true };
     },
 
+    /** Crea una cuenta nueva con rol Alumno e inicia sesión con ella. */
+    async register(nombre, correo, password) {
+      nombre = String(nombre).trim().replace(/\s+/g, ' ');
+      correo = String(correo).trim().toLowerCase();
+      if (nombre.length < 3) return { ok: false, error: 'Escribe tu nombre completo.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return { ok: false, error: 'Escribe un correo válido.' };
+      if (String(password).length < 6) return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+      if (AC.store.isApi()) {
+        try {
+          const j = await AC.store.api('POST', 'register', null, { nombre, correo, password });
+          AC.store.setToken(j.token);
+          await AC.store.loadAll();
+          current = AC.store.find('usuarios', j.user.id) || j.user;
+          return { ok: true };
+        } catch (e) { return { ok: false, error: e.message }; }
+      }
+      if (AC.store.all('usuarios').some((x) => x.correo.toLowerCase() === correo)) return { ok: false, error: 'Ya existe una cuenta con ese correo. Inicia sesión.' };
+      const u = AC.store.add('usuarios', Object.assign({ nombre, correo, rol: 'alumno', activo: true }, await AC.crypto.makeHash(password)));
+      current = u;
+      try { localStorage.setItem(SESSION_KEY, u.id); } catch (e) { /* sesión solo en memoria */ }
+      return { ok: true };
+    },
+
     async restore() {
       if (AC.store.isApi()) {
         if (!AC.store.hasToken()) return false;

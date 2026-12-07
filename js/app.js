@@ -22,15 +22,6 @@
     { key: 'config', label: 'Configuración', icon: 'gear' }
   ];
 
-  /* Cuentas de demostración (se crean con install.php o con los datos de ejemplo) */
-  const DEMO = [
-    ['direccion', 'matus@escuela.edu', 'shield', '#67e8f9'],
-    ['administracion', 'marta@escuela.edu', 'clipboard', '#7cc4ff'],
-    ['mantenimiento', 'luis@escuela.edu', 'wrench', '#5eead4'],
-    ['docente', 'ana@escuela.edu', 'users', '#c4b5fd'],
-    ['alumno', 'pedro@escuela.edu', 'user', '#fcd34d']
-  ];
-  const DEMO_PASS = 'gota123';
   const FEATS = [['gauge', 'Medidores y balance hídrico'], ['alert', 'Alertas de fugas'], ['bars', 'Reportes e informes PDF'], ['target', 'Metas de ahorro']];
 
   const allowed = (key) => {
@@ -47,17 +38,14 @@
     $('loginForm').classList.remove('leaving');
     $('loginLogo').innerHTML = AC.art.logo(44, 50);
     $('loginLogo2').innerHTML = AC.art.logo(40, 46);
-    [['icMail', 'mail'], ['icLock', 'lock']].forEach(([id, ic]) => {
+    [['icMail', 'mail'], ['icLock', 'lock'], ['icLock2', 'lock'], ['icUser', 'user']].forEach(([id, ic]) => {
       const el = $(id); if (el) el.outerHTML = AC.icon(ic, 18).replace('class="ic"', 'class="ic lead"');
     });
     $('pwToggle').innerHTML = AC.icon('eye', 18);
     $('loginGo').innerHTML = AC.icon('arrow', 18);
     $('year').textContent = new Date().getFullYear();
     $('loginFeats').innerHTML = FEATS.map(([ic, t]) => `<span class="lh-feat">${AC.icon(ic, 16)}${t}</span>`).join('');
-    $('loginError').classList.add('hidden');
-    $('demoList').innerHTML = DEMO.map(([rol, correo, ic, color]) =>
-      `<button type="button" data-email="${AC.ui.esc(correo)}" style="--c:${color}"><span class="di">${AC.icon(ic, 15)}</span>
-        <span class="dt">${AC.ui.esc(AC.auth.roleLabel(rol))}<small>${AC.ui.esc(correo)}</small></span></button>`).join('');
+    setMode('login');
     const api = AC.store.isApi();
     const note = $('modeNote');
     note.classList.toggle('api', api);
@@ -65,22 +53,47 @@
     setTimeout(() => { try { $('loginEmail').focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 50);
   }
 
+  /* Alterna entre "Iniciar sesión" y "Crear cuenta" en la misma tarjeta */
+  let loginMode = 'login';
+  function setMode(mode) {
+    loginMode = mode;
+    const reg = mode === 'register';
+    const form = $('loginForm');
+    form.classList.toggle('is-register', reg);
+    form.querySelectorAll('.lc-tabs button').forEach((b) => {
+      const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
+    });
+    $('lcTitle').textContent = reg ? 'Crea tu cuenta' : 'Bienvenido';
+    $('lcSub').textContent = reg ? 'Únete y empieza a cuidar el agua de tu escuela.' : 'Ingresa con tu cuenta escolar.';
+    $('loginLbl').textContent = reg ? 'Crear cuenta' : 'Entrar';
+    $('loginPass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+    $('lcSwitch').innerHTML = reg ? '¿Ya tienes cuenta? <button type="button" data-mode="login">Inicia sesión</button>'
+      : '¿No tienes cuenta? <button type="button" data-mode="register">Crea una aquí</button>';
+    $('loginError').classList.add('hidden');
+  }
+
   function bindLogin() {
     let busy = false;
     const form = $('loginForm');
+    const fail = (msg, focusEl) => {
+      const b = $('loginError'); b.textContent = msg; b.classList.remove('hidden');
+      form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+      if (focusEl) focusEl.select();
+    };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (busy) return;
+      const reg = loginMode === 'register';
+      if (reg && $('loginPass').value !== $('regPass2').value) return fail('Las contraseñas no coinciden.', $('regPass2'));
       busy = true;
       const btn = $('loginBtn'); btn.disabled = true; btn.classList.add('busy');
-      const r = await AC.auth.login($('loginEmail').value, $('loginPass').value);
+      const r = reg
+        ? await AC.auth.register($('regName').value, $('loginEmail').value, $('loginPass').value)
+        : await AC.auth.login($('loginEmail').value, $('loginPass').value);
       busy = false; btn.disabled = false; btn.classList.remove('busy');
-      if (!r.ok) {
-        const b = $('loginError'); b.textContent = r.error; b.classList.remove('hidden');
-        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
-        $('loginPass').select(); return;
-      }
-      $('loginPass').value = '';
+      if (!r.ok) return fail(r.error, reg ? null : $('loginPass'));
+      $('loginPass').value = ''; $('regPass2').value = ''; $('regName').value = '';
+      if (reg) AC.ui.toast('¡Cuenta creada! Bienvenido a Gota Cero 💧');
       // Transición de salida antes de mostrar el panel
       const reduce = AC.fx && AC.fx.reduce;
       form.classList.add('leaving'); $('login').classList.add('leaving');
@@ -94,10 +107,10 @@
       $('pwToggle').setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
       p.focus();
     });
-    AC.ui.delegate($('demoList'), 'click', 'button', (ev, el) => {
-      $('demoList').querySelectorAll('.picked').forEach((b) => b.classList.remove('picked'));
-      el.classList.add('picked');
-      $('loginEmail').value = el.dataset.email; $('loginPass').value = DEMO_PASS; $('loginBtn').focus();
+    AC.ui.delegate(form, 'click', 'button[data-mode]', (ev, el) => {
+      if (el.dataset.mode === loginMode) return;
+      setMode(el.dataset.mode);
+      setTimeout(() => { try { $(loginMode === 'register' ? 'regName' : 'loginEmail').focus(); } catch (e) { /* noop */ } }, 60);
     });
   }
 

@@ -14,14 +14,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <!-- Estilos (en partes separadas) -->
-  <link rel="stylesheet" href="css/variables.css?v=4">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/layout.css?v=4">
-  <link rel="stylesheet" href="css/components.css?v=4">
-  <link rel="stylesheet" href="css/views.css?v=4">
-  <link rel="stylesheet" href="css/responsive.css?v=4">
-  <link rel="stylesheet" href="css/gota.css?v=4">
-  <link rel="stylesheet" href="css/fx.css?v=4">
+  <link rel="stylesheet" href="css/variables.css?v=5">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/layout.css?v=5">
+  <link rel="stylesheet" href="css/components.css?v=5">
+  <link rel="stylesheet" href="css/views.css?v=5">
+  <link rel="stylesheet" href="css/responsive.css?v=5">
+  <link rel="stylesheet" href="css/gota.css?v=5">
+  <link rel="stylesheet" href="css/fx.css?v=5">
 </head>
 <body>
 
@@ -144,8 +144,18 @@
 
     <section class="login-side">
       <form class="login-card" id="loginForm" novalidate>
-        <div class="lc-head"><span id="loginLogo2"></span><div><h2>Bienvenido</h2><p>Ingresa con tu cuenta escolar.</p></div></div>
+        <div class="lc-head"><span id="loginLogo2"></span><div><h2 id="lcTitle">Bienvenido</h2><p id="lcSub">Ingresa con tu cuenta escolar.</p></div></div>
+        <div class="lc-tabs" role="tablist" aria-label="Acceso">
+          <button type="button" role="tab" data-mode="login" class="on" aria-selected="true">Iniciar sesión</button>
+          <button type="button" role="tab" data-mode="register" aria-selected="false">Crear cuenta</button>
+          <i class="lc-ink"></i>
+        </div>
         <div id="loginError" class="banner bad hidden" role="alert"></div>
+        <div class="lc-field reg-only">
+          <label for="regName">Nombre completo</label>
+          <span id="icUser"></span>
+          <input class="input" id="regName" type="text" autocomplete="name" maxlength="80" placeholder="Ej. Sofía Hernández">
+        </div>
         <div class="lc-field">
           <label for="loginEmail">Correo</label>
           <span id="icMail"></span>
@@ -157,12 +167,15 @@
           <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
           <button class="lc-eye" id="pwToggle" type="button" aria-label="Mostrar contraseña"></button>
         </div>
-        <button class="btn btn-primary btn-login" id="loginBtn" type="submit"><span class="spin"></span><span class="lbl">Entrar</span><span class="lbl-go" id="loginGo"></span></button>
-        <div class="demo-box">
-          <b>Cuentas de demostración</b> · contraseña <code>gota123</code>
-          <div class="demo-list" id="demoList"></div>
-          <p class="mode-note" id="modeNote"></p>
+        <div class="lc-field reg-only">
+          <label for="regPass2">Confirmar contraseña</label>
+          <span id="icLock2"></span>
+          <input class="input" id="regPass2" type="password" autocomplete="new-password" placeholder="Repite tu contraseña">
         </div>
+        <p class="reg-only reg-hint">Mínimo 6 caracteres. Tu cuenta se crea como <b>Alumno</b>; Dirección puede asignarte otro rol.</p>
+        <button class="btn btn-primary btn-login" id="loginBtn" type="submit"><span class="spin"></span><span class="lbl" id="loginLbl">Entrar</span><span class="lbl-go" id="loginGo"></span></button>
+        <p class="lc-switch" id="lcSwitch"></p>
+        <p class="mode-note" id="modeNote"></p>
         <p class="login-foot">Gota Cero © <span id="year"></span> · Hecho con 💧 para cuidar el agua</p>
       </form>
     </section>
@@ -210,26 +223,26 @@
   <div id="modalRoot"></div>
 
   <!-- Scripts (en partes separadas, se cargan en orden) -->
-  <script src="js/icons.js?v=4"></script>
-  <script src="js/store.js?v=4"></script>
-  <script src="js/ui.js?v=4"></script>
-  <script src="js/charts.js?v=4"></script>
-  <script src="js/pdf.js?v=4"></script>
-  <script src="js/informe.js?v=4"></script>
-  <script src="js/auth.js?v=4"></script>
-  <script src="js/views/dashboard.js?v=4"></script>
-  <script src="js/views/consumo.js?v=4"></script>
-  <script src="js/views/fugas.js?v=4"></script>
-  <script src="js/views/reportes.js?v=4"></script>
-  <script src="js/views/cisternas.js?v=4"></script>
-  <script src="js/views/medidores.js?v=4"></script>
-  <script src="js/views/mantenimiento.js?v=4"></script>
-  <script src="js/views/metas.js?v=4"></script>
-  <script src="js/views/usuarios.js?v=4"></script>
-  <script src="js/views/bitacora.js?v=4"></script>
-  <script src="js/views/config.js?v=4"></script>
-  <script src="js/fx.js?v=4"></script>
-  <script src="js/eggs.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/icons.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+  <script src="js/charts.js?v=5"></script>
+  <script src="js/pdf.js?v=5"></script>
+  <script src="js/informe.js?v=5"></script>
+  <script src="js/auth.js?v=5"></script>
+  <script src="js/views/dashboard.js?v=5"></script>
+  <script src="js/views/consumo.js?v=5"></script>
+  <script src="js/views/fugas.js?v=5"></script>
+  <script src="js/views/reportes.js?v=5"></script>
+  <script src="js/views/cisternas.js?v=5"></script>
+  <script src="js/views/medidores.js?v=5"></script>
+  <script src="js/views/mantenimiento.js?v=5"></script>
+  <script src="js/views/metas.js?v=5"></script>
+  <script src="js/views/usuarios.js?v=5"></script>
+  <script src="js/views/bitacora.js?v=5"></script>
+  <script src="js/views/config.js?v=5"></script>
+  <script src="js/fx.js?v=5"></script>
+  <script src="js/eggs.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

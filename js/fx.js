@@ -230,7 +230,7 @@
   /* ==========================================================
      Onda de agua dentro de botones
      ========================================================== */
-  const RIP_SEL = '.btn, .btn-mini, .tab, .seg button, .demo-list button, .nav-item, .user-menu button, .bm-item';
+  const RIP_SEL = '.btn, .btn-mini, .tab, .seg button, .lc-tabs button, .nav-item, .user-menu button, .bm-item';
   document.addEventListener('pointerdown', (e) => {
     if (reduce) return;
     const el = e.target.closest && e.target.closest(RIP_SEL);

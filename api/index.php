@@ -5,7 +5,7 @@
    Todas las rutas usan  api/index.php?r=<recurso>[&id=<id>]
    (no requiere mod_rewrite). Respuestas en JSON: {ok, data | error}.
 
-   Públicas:   GET ping · POST login
+   Públicas:   GET ping · POST login · POST register
    Con sesión (cabecera X-Auth-Token):
      GET  me | data | bitacora | backup
      POST logout | restore | clear
@@ -34,6 +34,7 @@ try {
     }
 
     if ($r === 'login' && $method === 'POST') login();
+    if ($r === 'register' && $method === 'POST') register();
 
     $user = current_user();
     auto_backup();
@@ -108,12 +109,38 @@ function login(): void {
     if (password_needs_rehash($u['contrasena'], PASSWORD_DEFAULT)) {
         q('UPDATE usuarios SET contrasena = ? WHERE id_usuario = ?', [password_hash($pass, PASSWORD_DEFAULT), $u['id_usuario']]);
     }
-    $token = bin2hex(random_bytes(32));
-    q('DELETE FROM sesiones WHERE expira < ?', [now_sql()]);
-    q('INSERT INTO sesiones (token_hash, id_usuario, expira) VALUES (?, ?, ?)', [hash('sha256', $token), $u['id_usuario'], date('Y-m-d H:i:s', time() + SESSION_HOURS * 3600)]);
     $user = ['id' => $u['id_usuario'], 'nombre' => $u['nombre'], 'correo' => $u['correo'], 'rol' => $u['rol'], 'activo' => true];
     audit($user, 'login', 'Usuario', $u['id_usuario'], 'Inicio de sesión');
-    out(['ok' => true, 'token' => $token, 'user' => $user]);
+    out(['ok' => true, 'token' => new_session($u['id_usuario']), 'user' => $user]);
+}
+
+function new_session(string $userId): string {
+    $token = bin2hex(random_bytes(32));
+    q('DELETE FROM sesiones WHERE expira < ?', [now_sql()]);
+    q('INSERT INTO sesiones (token_hash, id_usuario, expira) VALUES (?, ?, ?)', [hash('sha256', $token), $userId, date('Y-m-d H:i:s', time() + SESSION_HOURS * 3600)]);
+    return $token;
+}
+
+/** Registro público: crea una cuenta con el rol más bajo (Alumno). Dirección puede cambiar el rol después. */
+function register(): void {
+    $in = body();
+    $nombre = trim(preg_replace('/\s+/u', ' ', (string)($in['nombre'] ?? '')));
+    $correo = strtolower(trim((string)($in['correo'] ?? '')));
+    $pass = (string)($in['password'] ?? '');
+    if (mb_strlen($nombre) < 3 || mb_strlen($nombre) > 80) throw new ApiError('Escribe tu nombre completo (3 a 80 caracteres).', 422);
+    if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 120) throw new ApiError('Escribe un correo válido.', 422);
+    if (mb_strlen($pass) < 6) throw new ApiError('La contraseña debe tener al menos 6 caracteres.', 422);
+    if (mb_strlen($pass) > 200) throw new ApiError('La contraseña es demasiado larga.', 422);
+    if (q('SELECT 1 FROM usuarios WHERE correo = ?', [$correo])->fetchColumn()) {
+        usleep(300000);
+        throw new ApiError('Ya existe una cuenta con ese correo. Inicia sesión.', 409);
+    }
+    $id = uniqid('u');
+    q('INSERT INTO usuarios (id_usuario, nombre, correo, contrasena, rol, estado) VALUES (?,?,?,?,?,1)',
+        [$id, $nombre, $correo, password_hash($pass, PASSWORD_DEFAULT), 'alumno']);
+    $user = ['id' => $id, 'nombre' => $nombre, 'correo' => $correo, 'rol' => 'alumno', 'activo' => true];
+    audit($user, 'crear', 'Usuario', $id, 'Registro de cuenta nueva (Alumno)');
+    out(['ok' => true, 'token' => new_session($id), 'user' => $user], 201);
 }
 
 function current_user(): array {

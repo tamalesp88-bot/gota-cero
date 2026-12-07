@@ -1,0 +1,8 @@
+# Solo imágenes; nunca se ejecuta código en esta carpeta.
+Options -Indexes
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<FilesMatch "\.(?!(jpg|png)$)[^.]+$">
+  Require all denied
+</FilesMatch>

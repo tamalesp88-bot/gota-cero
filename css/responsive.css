@@ -1,0 +1,45 @@
+/* ==========================================================
+   Gota Cero · Responsive: tablets y móviles
+   ========================================================== */
+@media (max-width: 1280px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-row { grid-template-columns: 1fr 1fr; }
+  .dash-row > :first-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 1000px) {
+  :root { --sidebar-w: 0px; }
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 272px;
+    transform: translateX(-104%); visibility: hidden;
+    background: linear-gradient(180deg, rgba(3, 14, 25, .97), rgba(5, 24, 41, .97));
+  }
+  .app.anim .sidebar { transition: transform .35s var(--ease-out), visibility .35s; }
+  .app.nav-open .sidebar { transform: none; visibility: visible; box-shadow: 20px 0 60px rgba(0, 0, 0, .6); }
+  .app.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(1, 7, 13, .6); backdrop-filter: blur(4px); }
+  .menu-toggle { display: grid; }
+  .topbar { margin: 10px 14px 0; padding: 12px 14px; min-height: 70px; }
+  .view { padding: 18px 14px 90px; }
+  .form-layout, .report-grid { grid-template-columns: 1fr; }
+  .cfg-grid { column-count: 1; }
+  .info-panel { min-height: 200px; }
+}
+
+@media (max-width: 700px) {
+  .stat-grid, .dash-row { grid-template-columns: 1fr; }
+  .top-title .ic-badge { display: none; }
+  .top-title h1 { font-size: 20px; }
+  .top-title p { font-size: 12px; }
+  .top-date { display: none; }
+  .field { grid-template-columns: 1fr; }
+  .field > label { padding-top: 0; }
+  .leak { grid-template-columns: 56px 1fr; }
+  .leak .thumb { width: 56px; height: 56px; }
+  .leak .side { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; flex-wrap: wrap; }
+  .dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .dl dd { margin-bottom: 8px; }
+  .top-right { gap: 8px; }
+  .bell-btn { width: 40px !important; height: 40px !important; }
+  .avatar-btn .avatar { width: 40px; height: 40px; }
+}

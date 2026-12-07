@@ -1,0 +1,5 @@
+# Solo se expone index.php e install.php; config.php y lib.php no se sirven.
+Options -Indexes
+<FilesMatch "^(config|lib)\.php$">
+  Require all denied
+</FilesMatch>

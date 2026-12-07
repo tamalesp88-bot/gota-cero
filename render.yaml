@@ -1,0 +1,30 @@
+# Gota Cero · Blueprint de Render (New › Blueprint, elige este repositorio)
+# Las variables con "sync: false" se capturan en el panel de Render al crear el servicio.
+services:
+  - type: web
+    name: gota-cero
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /index.html
+    autoDeploy: true
+    envVars:
+      # URL de MySQL en la nube, p. ej. la de Aiven:
+      # mysql://avnadmin:CONTRASEÑA@host.aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED
+      - key: DATABASE_URL
+        sync: false
+      # Base propia para Gota Cero (se crea sola). Así puede compartir el servidor MySQL
+      # con otros proyectos sin mezclar tablas.
+      - key: GOTA_DB_NAME
+        value: gotacero
+      - key: GOTA_DB_SSL
+        value: "1"
+      - key: GOTA_INSTALL_KEY
+        generateValue: true
+    # Para no perder fotos y respaldos (requiere plan de pago), descomenta:
+    # disk:
+    #   name: gota-cero-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # y agrega la variable GOTA_DATA_DIR=/var/data

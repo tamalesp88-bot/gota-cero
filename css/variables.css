@@ -1,0 +1,100 @@
+/* ==========================================================
+   Gota Cero · Sistema de diseño
+   Paleta "abismo bioluminiscente": azul profundo, cian
+   eléctrico y verde agua sobre cristal oscuro.
+   ========================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Profundidades (fondos) */
+  --abyss-0: #01070d;
+  --abyss-1: #020c16;
+  --abyss-2: #041626;
+  --abyss-3: #072238;
+  --abyss-4: #0b2f4a;
+
+  /* Azules marinos (se conservan los nombres usados por las vistas) */
+  --navy-950: #020c16;
+  --navy-900: #041626;
+  --navy-800: #072238;
+  --navy-700: #0b3350;
+
+  /* Azules eléctricos */
+  --blue-700: #2563eb;
+  --blue-600: #38bdf8;
+  --blue-500: #3b9dff;
+  --blue-400: #7cc4ff;
+
+  /* Cian / verde agua (bioluminiscencia) */
+  --cyan-300: #a5f3fc;
+  --cyan-400: #67e8f9;
+  --cyan-500: #22d3ee;
+  --aqua-600: #14b8a6;
+  --aqua-500: #2dd4bf;
+  --aqua-400: #5eead4;
+  --aqua-300: #99f6e4;
+
+  /* Acentos */
+  --violet-500: #8b5cf6;
+  --leaf-500: #34d399;
+  --leaf-600: #10b981;
+  --gold-400: #fcd34d;
+
+  /* Superficies translúcidas (antes "celestes claros") */
+  --sky-50: rgba(148, 233, 255, .035);
+  --sky-100: rgba(148, 233, 255, .07);
+  --sky-200: rgba(148, 233, 255, .10);
+  --sky-300: rgba(148, 233, 255, .15);
+  --sky-400: rgba(148, 233, 255, .24);
+
+  /* Texto (claro sobre oscuro) */
+  --ink-900: #effcff;
+  --ink-700: #c6e4ee;
+  --ink-500: #8eb2c2;
+  --ink-300: #5f8597;
+  --white: #ffffff;
+
+  /* Estados */
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, .14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, .14);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, .14);
+  --info-soft: rgba(56, 189, 248, .14);
+
+  /* Gradientes */
+  --grad-primary: linear-gradient(135deg, #3b9dff 0%, #22d3ee 55%, #2dd4bf 100%);
+  --grad-primary-h: linear-gradient(90deg, #3b9dff 0%, #22d3ee 55%, #2dd4bf 100%);
+  --grad-text: linear-gradient(100deg, #ffffff 0%, #a5f3fc 35%, #22d3ee 60%, #7cc4ff 100%);
+  --grad-dark: linear-gradient(160deg, rgba(11, 51, 80, .9) 0%, rgba(4, 22, 38, .95) 100%);
+  --grad-card: linear-gradient(160deg, rgba(16, 58, 88, .72) 0%, rgba(6, 28, 46, .8) 100%);
+  --grad-side: linear-gradient(180deg, rgba(3, 14, 25, .82) 0%, rgba(5, 24, 41, .78) 100%);
+
+  /* Vidrio */
+  --glass: rgba(9, 36, 58, .52);
+  --glass-strong: rgba(7, 28, 46, .82);
+  --glass-border: rgba(148, 233, 255, .14);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(148, 233, 255, .06);
+  --blur: blur(12px) saturate(1.4);
+
+  /* Sombras en capas */
+  --e1: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 10px -2px rgba(0, 0, 0, .35);
+  --e2: 0 2px 4px rgba(0, 0, 0, .25), 0 10px 24px -6px rgba(0, 0, 0, .5), 0 0 0 1px rgba(148, 233, 255, .04);
+  --e3: 0 4px 8px rgba(0, 0, 0, .3), 0 24px 50px -12px rgba(0, 0, 0, .65), 0 0 0 1px rgba(148, 233, 255, .06);
+  --glow-cyan: 0 0 0 1px rgba(103, 232, 249, .35), 0 0 22px -2px rgba(34, 211, 238, .55);
+  --shadow-sm: var(--e1);
+  --shadow-md: var(--e2);
+  --shadow-glow: 0 8px 24px -6px rgba(34, 211, 238, .6), 0 0 0 1px rgba(103, 232, 249, .3);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  --sidebar-w: 264px;
+  --font: 'Manrope', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: 'Sora', 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}

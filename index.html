@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gota Cero · Cada gota cuenta</title>
+  <meta name="description" content="Gota Cero: sistema escolar para monitorear el consumo de agua, detectar fugas y generar reportes. Monitorea, cuida, ahorra.">
+  <meta name="theme-color" content="#020c16">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+  <!-- Tipografía (si no hay internet se usa la fuente del sistema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos (en partes separadas) -->
+  <link rel="stylesheet" href="css/variables.css?v=4">
+  <link rel="stylesheet" href="css/base.css?v=4">
+  <link rel="stylesheet" href="css/layout.css?v=4">
+  <link rel="stylesheet" href="css/components.css?v=4">
+  <link rel="stylesheet" href="css/views.css?v=4">
+  <link rel="stylesheet" href="css/responsive.css?v=4">
+  <link rel="stylesheet" href="css/gota.css?v=4">
+  <link rel="stylesheet" href="css/fx.css?v=4">
+</head>
+<body>
+
+  <!-- Degradados compartidos por todas las ilustraciones SVG -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gAqua" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#3b9dff"/><stop offset="1" stop-color="#2dd4bf"/>
+      </linearGradient>
+      <radialGradient id="gOrb" cx=".36" cy=".38" r=".75">
+        <stop offset="0" stop-color="#e6fdff"/><stop offset=".28" stop-color="#7eeaff"/><stop offset=".62" stop-color="#1ea7f0"/><stop offset="1" stop-color="#1446b8"/>
+      </radialGradient>
+      <linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="#a5f3fc" stop-opacity=".2"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="gDrop" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#a5f3fc"/><stop offset=".55" stop-color="#22b8f0"/><stop offset="1" stop-color="#1d5fd8"/>
+      </linearGradient>
+      <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#86efac"/><stop offset="1" stop-color="#10b981"/>
+      </linearGradient>
+      <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d7e7f2"/><stop offset=".5" stop-color="#7f9fb3"/><stop offset="1" stop-color="#34536a"/>
+      </linearGradient>
+      <linearGradient id="gWave" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#3b9dff"/><stop offset="1" stop-color="#2dd4bf"/>
+      </linearGradient>
+      <linearGradient id="gDark" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0b3350"/><stop offset="1" stop-color="#020c16"/>
+      </linearGradient>
+      <linearGradient id="gWarn" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#e11d48"/>
+      </linearGradient>
+      <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff7d6"/><stop offset=".5" stop-color="#fcd34d"/><stop offset="1" stop-color="#b45309"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Fondo vivo: auroras, cáusticas, grano y partículas -->
+  <div class="fx-layer" aria-hidden="true">
+    <div class="aurora"><i></i><i></i><i></i></div>
+    <div class="caustics"></div>
+    <div class="grain"></div>
+  </div>
+  <canvas class="fx-canvas" id="fxCanvas" aria-hidden="true"></canvas>
+  <div class="bottom-waves" aria-hidden="true">
+    <svg class="w3" viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 70 Q150 40 300 70 T600 70 T900 70 T1200 70 T1500 70 T1800 70 T2100 70 T2400 70 V120 H0Z" fill="rgba(45,212,191,.06)"/></svg>
+    <svg class="w2" viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 85 Q100 62 200 85 T400 85 T600 85 T800 85 T1000 85 T1200 85 T1400 85 T1600 85 T1800 85 T2000 85 T2200 85 T2400 85 V120 H0Z" fill="rgba(59,157,255,.07)"/></svg>
+    <svg class="w1" viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 98 Q200 80 400 98 T800 98 T1200 98 T1600 98 T2000 98 T2400 98 V120 H0Z" fill="rgba(34,211,238,.08)"/><path d="M0 98 Q200 80 400 98 T800 98 T1200 98 T1600 98 T2000 98 T2400 98" fill="none" stroke="rgba(103,232,249,.25)" stroke-width="1.5"/></svg>
+  </div>
+
+  <!-- Pantalla de carga -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="pl-stage">
+      <div class="pl-drop"><svg viewBox="0 0 26 36"><path d="M13 1C19 10 25 16 25 23a12 12 0 0 1-24 0C1 16 7 10 13 1z" fill="url(#gOrb)"/></svg></div>
+      <div class="pl-rings"><i class="pl-ring"></i><i class="pl-ring"></i><i class="pl-ring"></i><i class="pl-ring"></i></div>
+      <div class="pl-splash"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pl-title" id="plTitle">Gota Cero</div>
+      <div class="pl-sub">Monitorea · Cuida · Ahorra</div>
+    </div>
+  </div>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="login" class="login-screen hidden">
+    <section class="login-hero" id="loginHero">
+      <div class="lh-brand"><span id="loginLogo"></span><div><b>Gota Cero</b><span>CBTIS No. 166</span></div></div>
+      <div class="lh-copy">
+        <h1>Cada gota<br><em>cuenta.</em></h1>
+        <p>Mide, controla y reduce el consumo de agua de tu escuela: cisternas, medidores, fugas y metas de ahorro en un solo panel, en tiempo real.</p>
+      </div>
+      <div class="lh-feats" id="loginFeats"></div>
+      <p class="lh-quote">“Ninguna gota se pierde cuando todos la cuidamos.”</p>
+
+      <!-- Gota 3D con órbitas -->
+      <div class="drop-zone" aria-hidden="true">
+        <div class="drop-scene" id="dropScene">
+          <div class="orbit o2"><div class="spin"><i class="orb"></i></div></div>
+          <div class="orbit o1"><div class="spin"><i class="orb"></i></div></div>
+          <div class="orbit o3"><div class="spin"><i class="orb"></i></div></div>
+          <div class="drop-floor"></div>
+          <div class="drop3d" id="drop3d" title="¿Qué pasa si la tocas?">
+            <svg viewBox="0 0 200 260">
+              <defs>
+                <radialGradient id="d3Body" cx=".34" cy=".42" r=".78">
+                  <stop offset="0" stop-color="#e9fdff"/><stop offset=".22" stop-color="#8ef0ff"/><stop offset=".55" stop-color="#22b4f2"/><stop offset=".85" stop-color="#1550c9"/><stop offset="1" stop-color="#0b2f86"/>
+                </radialGradient>
+                <linearGradient id="d3Water" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/><stop offset="1" stop-color="#0b2f86" stop-opacity=".85"/>
+                </linearGradient>
+                <radialGradient id="d3Shade" cx=".7" cy=".8" r=".6">
+                  <stop offset="0" stop-color="#020c16" stop-opacity=".45"/><stop offset="1" stop-color="#020c16" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="d3Rim" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#a5f3fc" stop-opacity=".15"/><stop offset="1" stop-color="#67e8f9" stop-opacity=".9"/>
+                </linearGradient>
+                <filter id="d3Blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+                <clipPath id="d3Clip"><path d="M100 8C130 60 172 104 172 162a72 72 0 0 1-144 0C28 104 70 60 100 8z"/></clipPath>
+              </defs>
+              <path d="M100 8C130 60 172 104 172 162a72 72 0 0 1-144 0C28 104 70 60 100 8z" fill="url(#d3Body)"/>
+              <g clip-path="url(#d3Clip)">
+                <path class="wv2" d="M-100 150 Q-75 138 -50 150 T0 150 T50 150 T100 150 T150 150 T200 150 T250 150 T300 150 V270 H-100Z" fill="#0b2f86" opacity=".35"/>
+                <path class="wv1" d="M-100 160 Q-75 146 -50 160 T0 160 T50 160 T100 160 T150 160 T200 160 T250 160 T300 160 V270 H-100Z" fill="url(#d3Water)"/>
+                <circle class="bub" cx="76" cy="220" r="4" fill="#e0fbff" opacity=".8"/>
+                <circle class="bub" cx="118" cy="226" r="2.6" fill="#e0fbff" opacity=".8"/>
+                <circle class="bub" cx="98" cy="214" r="3.2" fill="#e0fbff" opacity=".8"/>
+                <circle class="bub" cx="134" cy="208" r="2" fill="#e0fbff" opacity=".8"/>
+                <path d="M100 8C130 60 172 104 172 162a72 72 0 0 1-144 0C28 104 70 60 100 8z" fill="url(#d3Shade)"/>
+                <ellipse cx="100" cy="166" rx="42" ry="48" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="10"/>
+              </g>
+              <path d="M100 8C130 60 172 104 172 162a72 72 0 0 1-144 0C28 104 70 60 100 8z" fill="none" stroke="url(#d3Rim)" stroke-width="2.5"/>
+              <ellipse class="shine" cx="66" cy="118" rx="13" ry="34" transform="rotate(24 66 118)" fill="#fff" opacity=".8" filter="url(#d3Blur)"/>
+              <circle cx="58" cy="168" r="6" fill="#fff" opacity=".85" filter="url(#d3Blur)"/>
+              <path d="M140 196 Q150 176 148 152" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" filter="url(#d3Blur)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-side">
+      <form class="login-card" id="loginForm" novalidate>
+        <div class="lc-head"><span id="loginLogo2"></span><div><h2>Bienvenido</h2><p>Ingresa con tu cuenta escolar.</p></div></div>
+        <div id="loginError" class="banner bad hidden" role="alert"></div>
+        <div class="lc-field">
+          <label for="loginEmail">Correo</label>
+          <span id="icMail"></span>
+          <input class="input" id="loginEmail" type="email" autocomplete="username" placeholder="usuario@escuela.edu" required>
+        </div>
+        <div class="lc-field">
+          <label for="loginPass">Contraseña</label>
+          <span id="icLock"></span>
+          <input class="input" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          <button class="lc-eye" id="pwToggle" type="button" aria-label="Mostrar contraseña"></button>
+        </div>
+        <button class="btn btn-primary btn-login" id="loginBtn" type="submit"><span class="spin"></span><span class="lbl">Entrar</span><span class="lbl-go" id="loginGo"></span></button>
+        <div class="demo-box">
+          <b>Cuentas de demostración</b> · contraseña <code>gota123</code>
+          <div class="demo-list" id="demoList"></div>
+          <p class="mode-note" id="modeNote"></p>
+        </div>
+        <p class="login-foot">Gota Cero © <span id="year"></span> · Hecho con 💧 para cuidar el agua</p>
+      </form>
+    </section>
+  </div>
+
+  <!-- ===================== APLICACIÓN ===================== -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <div class="brand">
+        <div class="brand-logo-wrap" id="brandLogo" title="Gota Cero"></div>
+        <div class="brand-name">Gota Cero</div>
+        <div class="brand-tag">Monitorea · Cuida · Ahorra</div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-foot">
+        <div class="nav-sep"></div>
+        <div class="sidebar-user" id="sidebarUser"></div>
+        <button class="nav-item" id="logoutBtn" type="button"></button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú"></button>
+        <div class="top-title" id="topTitle"></div>
+        <div class="top-right">
+          <div class="top-date" id="topDate"></div>
+          <div class="bell-wrap">
+            <button class="bell-btn" id="bellBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Alertas"></button>
+            <div class="bell-menu hidden" id="bellMenu" role="menu"></div>
+          </div>
+          <div class="user-menu-wrap">
+            <button class="avatar-btn" id="avatarBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menú de usuario"></button>
+            <div class="user-menu hidden" id="userMenu"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="view" id="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <!-- Scripts (en partes separadas, se cargan en orden) -->
+  <script src="js/icons.js?v=4"></script>
+  <script src="js/store.js?v=4"></script>
+  <script src="js/ui.js?v=4"></script>
+  <script src="js/charts.js?v=4"></script>
+  <script src="js/pdf.js?v=4"></script>
+  <script src="js/informe.js?v=4"></script>
+  <script src="js/auth.js?v=4"></script>
+  <script src="js/views/dashboard.js?v=4"></script>
+  <script src="js/views/consumo.js?v=4"></script>
+  <script src="js/views/fugas.js?v=4"></script>
+  <script src="js/views/reportes.js?v=4"></script>
+  <script src="js/views/cisternas.js?v=4"></script>
+  <script src="js/views/medidores.js?v=4"></script>
+  <script src="js/views/mantenimiento.js?v=4"></script>
+  <script src="js/views/metas.js?v=4"></script>
+  <script src="js/views/usuarios.js?v=4"></script>
+  <script src="js/views/bitacora.js?v=4"></script>
+  <script src="js/views/config.js?v=4"></script>
+  <script src="js/fx.js?v=4"></script>
+  <script src="js/eggs.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Los respaldos contienen hashes de contraseñas: nunca se sirven por web.
+Require all denied

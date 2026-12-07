@@ -1,0 +1,11 @@
+# Respaldos (contienen hashes de contraseñas) y fotografías subidas: nunca al repositorio
+api/backups/*
+!api/backups/.htaccess
+api/uploads/*
+!api/uploads/.htaccess
+
+# Archivos locales
+.env
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+# No se copian a la imagen
+.git
+.gitignore
+.gitattributes
+docs
+tests
+README.md
+api/backups/*
+!api/backups/.htaccess
+api/uploads/*
+!api/uploads/.htaccess

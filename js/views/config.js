@@ -12,6 +12,30 @@
     perm: null,
     heading: () => ({ title: 'Configuración', subtitle: 'Ajusta tu perfil y los parámetros del sistema.', icon: 'gear', tone: 'blue' }),
 
+    /** Rincón secreto: arbolito 3D que enciende el modo navideño. */
+    secret() {
+      const on = AC.navidad && AC.navidad.active;
+      const tier = (n) => `<div class="xt-tier xt-t${n}">${[0, 60, 120].map((d) => `<i class="xt-plane" style="--ry:${d}deg"><b></b><b></b><b></b></i>`).join('')}</div>`;
+      const m = AC.ui.modal({
+        title: '🎄 Rincón secreto',
+        body: `<div class="xmas-scene ${on ? 'lit' : ''}">
+            <div class="xmas-tree-wrap"><div class="xmas-tree">
+              <span class="xt-star">★</span>${tier(1)}${tier(2)}${tier(3)}<i class="xt-trunk"></i>
+            </div><i class="xt-floor"></i>
+            <span class="xt-gift g1"></span><span class="xt-gift g2"></span><span class="xt-gift g3"></span></div>
+          </div>
+          <p class="xmas-msg">Encontraste el arbolito escondido. ¿Quieres que Gota Cero se vista de Navidad?</p>
+          <label class="xmas-switch"><input type="checkbox" ${on ? 'checked' : ''}><span class="xs-track"><i></i></span><b>Modo navideño</b></label>`,
+        footer: '<button class="btn btn-ghost" type="button" data-close>Cerrar</button>'
+      });
+      const sw = m.el.querySelector('.xmas-switch input');
+      sw.addEventListener('change', () => {
+        AC.navidad.set(sw.checked, { fanfare: true });
+        m.el.querySelector('.xmas-scene').classList.toggle('lit', sw.checked);
+        AC.ui.toast(sw.checked ? '🎄 ¡Feliz Navidad! Gota Cero se vistió de fiesta.' : 'Modo navideño apagado. ¡Hasta el próximo diciembre!');
+      });
+    },
+
     render(root) {
       const me = AC.auth.user(); const s = AC.store.settings();
       const school = AC.auth.can('config.school'); const admin = AC.auth.can('*');
@@ -74,7 +98,11 @@
             <button class="btn btn-danger-outline btn-sm" type="button" data-action="clear">${AC.icon('trash', 15)} Borrar datos operativos</button>
           </div>` : ''}
         </section>` : ''}
-      </div>`;
+      </div>
+      <footer class="cfg-foot">
+        <span>Gota Cero v4 · Hecho con 💧 para cuidar el agua</span>
+        <button class="secret-pine" type="button" data-secret aria-label="Rincón secreto">${AC.icon('tree', 18)}</button>
+      </footer>`;
 
       // ----- Perfil
       const fP = root.querySelector('#fPerfil');
@@ -141,6 +169,8 @@
           }
         } catch (e) { AC.ui.toast(e.message || 'No se pudo completar la operación.', 'error'); }
       });
+
+      AC.ui.delegate(root, 'click', '[data-secret]', () => this.secret());
 
       const imp = root.querySelector('#importFile');
       if (imp) imp.addEventListener('change', async () => {

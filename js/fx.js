@@ -248,7 +248,7 @@
   /* ==========================================================
      Inclinación 3D + brillo que sigue al cursor
      ========================================================== */
-  const TILT_SEL = '.stat, .kpi, .tank, .meter-card, .goal, .mascot-card, .leak, .info-panel, .login-card';
+  const TILT_SEL = '.stat, .kpi, .tank, .meter-card, .goal, .mascot-card, .leak, .info-panel, .login-card, .wt, .tq-mini, .lp-zone, .xmas-tree-wrap';
   const GLARE_SEL = '.card, .stat, .kpi, .info-panel, .mascot-card';
   let tiltEl = null;
   function untilt(el) { el.classList.remove('tilting'); el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); }
@@ -269,7 +269,7 @@
     if (el) {
       const r = el.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
-      const max = el.classList.contains('login-card') ? 4 : 7;
+      const max = el.classList.contains('login-card') ? 4 : el.matches('.wt, .tq-mini, .lp-zone, .xmas-tree-wrap') ? 14 : 7;
       el.style.setProperty('--ry', `${(px * max * 2).toFixed(2)}deg`);
       el.style.setProperty('--rx', `${(-py * max * 2).toFixed(2)}deg`);
     }

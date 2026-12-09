@@ -35,6 +35,8 @@ Cámbialas o elimínalas antes de usar el sistema con datos reales.
 - **Modo ligero automático**: si el equipo va lento se apagan los efectos pesados sin perder funciones.
 - **Easter eggs**: hay 9 secretos escondidos con sonidos y logros. El menú del avatar muestra cuántos llevas encontrados.
 - **Distribución de agua** (nuevo apartado): 6 **tinacos de 2,000 L** además de las cisternas 1 y 2. En un solo lugar se hace el **traspaso** de cualquier depósito a otro (p. ej. cisterna → tinaco), el **reporte de llegada** (si llegó agua, a qué depósito y cuánta, o "no llegó") y el **gasto manual** (litros gastados o lectura final). Todo queda en el historial y los niveles se actualizan solos.
+- **Ubicación de fugas guiada**: se elige con botones — baños de alumnos (hombres o mujeres; de servicios escolares o de la cancha), Compu aula 1 o 2, laboratorio de cómputo, laboratorio 1 o 2, biblioteca, salones 1 a 20, oficinas administrativas u otro lugar del catálogo.
+- **Más 3D**: depósitos y botones con relieve y profundidad al inclinarse, sombras de piso y superficie de agua cilíndrica.
 - **Pulido visual**: KPI con color propio, encabezados con aro luminoso, tablas con indicador al pasar el cursor, insignias con punto, estados vacíos animados y tira de tinacos en el dashboard.
 - **Registro de cuentas**: en la pantalla de acceso, la pestaña *Crear cuenta* permite que cualquier persona se registre (entra como **Alumno**; Dirección le asigna otro rol en *Usuarios*). La API expone `POST ?r=register`.
 - **Listo para Render** con `DATABASE_URL` (ver docs/08).

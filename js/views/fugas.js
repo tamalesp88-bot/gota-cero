@@ -13,6 +13,47 @@
 
   const manage = () => AC.auth.can('fugas.manage');
 
+  /* ---------- Lugares de la escuela para ubicar la fuga ----------
+     Cada zona puede pedir detalles; la ubicación final se arma como
+     "Zona · detalle · detalle" (p. ej. "Baños de alumnos · Mujeres · Cancha"). */
+  const ZONAS = [
+    { key: 'banos', label: 'Baños de alumnos', icon: 'toilet', steps: [
+      { key: 'sexo', label: '¿De hombres o de mujeres?', options: ['Hombres', 'Mujeres'] },
+      { key: 'zona', label: '¿Cuáles baños?', options: ['Servicios escolares', 'Cancha'] }] },
+    { key: 'computo', label: 'Cómputo', icon: 'monitor', steps: [
+      { key: 'sala', label: '¿En qué sala?', options: ['Compu aula 1', 'Compu aula 2', 'Laboratorio de cómputo'], replace: true }] },
+    { key: 'labs', label: 'Laboratorios', icon: 'flask', steps: [
+      { key: 'lab', label: '¿Qué laboratorio?', options: ['Laboratorio 1', 'Laboratorio 2'], replace: true }] },
+    { key: 'salones', label: 'Salones', icon: 'door', steps: [
+      { key: 'salon', label: '¿Qué salón?', options: Array.from({ length: 20 }, (_, i) => `Salón ${i + 1}`), replace: true, grid: true }] },
+    { key: 'biblioteca', label: 'Biblioteca', icon: 'book', steps: [] },
+    { key: 'oficinas', label: 'Oficinas administrativas', icon: 'building', steps: [] },
+    { key: 'otra', label: 'Otro lugar', icon: 'pin', steps: [] }
+  ];
+  let loc = { zona: '', picks: {} };
+
+  /** Texto de la ubicación elegida ('' si falta algún paso). */
+  function locText() {
+    const z = ZONAS.find((x) => x.key === loc.zona); if (!z) return '';
+    if (z.key === 'otra') return loc.picks.otra || '';
+    if (z.steps.some((st) => !loc.picks[st.key])) return '';
+    const parts = z.steps.map((st) => loc.picks[st.key]);
+    return z.steps.length && z.steps[0].replace ? parts.join(' · ') : [z.label].concat(parts).join(' · ');
+  }
+
+  function locHtml() {
+    const z = ZONAS.find((x) => x.key === loc.zona);
+    const s = AC.store.settings();
+    const steps = !z ? '' : z.key === 'otra'
+      ? `<div class="lp-step"><span>¿Dónde?</span><select class="select" data-loc-other><option value="">Selecciona una ubicación</option>${s.ubicaciones.map((u) => `<option ${loc.picks.otra === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>`
+      : z.steps.map((st, i) => (i > 0 && !loc.picks[z.steps[i - 1].key] ? '' : `<div class="lp-step"><span>${esc(st.label)}</span>
+          <div class="lp-opts ${st.grid ? 'lp-grid' : ''}">${st.options.map((o) => `<button type="button" class="lp-opt ${loc.picks[st.key] === o ? 'on' : ''}" data-loc-step="${st.key}" data-v="${esc(o)}">${esc(st.grid ? o.replace('Salón ', '') : o)}</button>`).join('')}</div></div>`)).join('');
+    const txt = locText();
+    return `<div class="lp-zones">${ZONAS.map((x) => `<button type="button" class="lp-zone ${loc.zona === x.key ? 'on' : ''}" data-loc-zone="${x.key}"><i>${AC.icon(x.icon, 22)}</i><span>${esc(x.label)}</span></button>`).join('')}</div>
+      ${steps}
+      <div class="lp-result ${txt ? 'ok' : ''}">${AC.icon('pin', 16)} ${txt ? `<b>${esc(txt)}</b>` : '<span>Elige el lugar de la fuga</span>'}</div>`;
+  }
+
   function visibles() {
     const me = AC.auth.user();
     return AC.store.all('fugas')
@@ -25,15 +66,14 @@
     heading: () => ({ title: 'Reportar Fuga', subtitle: 'Notifica una fuga o anomalía en el sistema.', icon: 'alert', tone: 'red' }),
 
     render(root) {
-      foto = '';
-      const s = AC.store.settings();
+      foto = ''; loc = { zona: '', picks: {} };
       root.innerHTML = `
       <section class="form-layout">
         <div class="card form-card">
           <form id="fugaForm" class="form-grid" novalidate>
-            <div class="field stack"><label for="fu_ubicacion">Ubicación de la fuga: *</label>
-              <div class="ctl"><select class="select" id="fu_ubicacion" name="ubicacion" required>
-                <option value="">Selecciona una ubicación</option>${s.ubicaciones.map((u) => `<option>${esc(u)}</option>`).join('')}</select>
+            <div class="field stack"><label>Ubicación de la fuga: *</label>
+              <div class="ctl"><input type="hidden" name="ubicacion" id="fu_ubicacion">
+                <div class="loc-picker" id="locPicker">${locHtml()}</div>
                 <div class="error" data-err="ubicacion"></div></div></div>
             <div class="field stack"><label for="fu_desc">Descripción del problema: *</label>
               <div class="ctl"><textarea class="textarea" id="fu_desc" name="descripcion" rows="3" maxlength="500" placeholder="Describe el problema..."></textarea>
@@ -108,7 +148,19 @@
       dz.addEventListener('drop', (e) => handle(e.dataTransfer.files[0]));
       root.querySelector('#dzRemove').addEventListener('click', (e) => { e.stopPropagation(); setPhoto(''); });
 
-      const reset = () => { form.reset(); setPhoto(''); errBox.textContent = ''; AC.ui.showErrors(form, {}); };
+      const picker = root.querySelector('#locPicker');
+      const drawLoc = () => { picker.innerHTML = locHtml(); form.elements.ubicacion.value = locText(); };
+      picker.addEventListener('click', (e) => {
+        const zb = e.target.closest('[data-loc-zone]'); const sb = e.target.closest('[data-loc-step]');
+        if (zb) { if (zb.dataset.locZone !== loc.zona) loc = { zona: zb.dataset.locZone, picks: {} }; drawLoc(); }
+        if (sb) {
+          loc.picks[sb.dataset.locStep] = sb.dataset.v;
+          drawLoc();
+        }
+      });
+      picker.addEventListener('change', (e) => { if (e.target.matches('[data-loc-other]')) { loc.picks.otra = e.target.value; drawLoc(); } });
+
+      const reset = () => { form.reset(); setPhoto(''); errBox.textContent = ''; AC.ui.showErrors(form, {}); loc = { zona: '', picks: {} }; drawLoc(); };
       root.querySelector('#fugaCancel').addEventListener('click', reset);
 
       let sending = false;
@@ -117,7 +169,7 @@
         if (sending) return;
         const v = AC.ui.readForm(form, [{ name: 'ubicacion' }, { name: 'descripcion' }, { name: 'prioridad' }]);
         const errs = {};
-        if (!v.ubicacion) errs.ubicacion = 'Selecciona la ubicación.';
+        if (!v.ubicacion) errs.ubicacion = loc.zona ? 'Completa los datos del lugar (por ejemplo, hombres o mujeres).' : 'Selecciona dónde está la fuga.';
         if (v.descripcion.length < 5) errs.descripcion = 'Describe el problema (mínimo 5 caracteres).';
         if (Object.keys(errs).length) { AC.ui.showErrors(form, errs); return; }
         // HU-06 / CP-03: se genera número de reporte, fecha y hora, usuario y estado "Pendiente"

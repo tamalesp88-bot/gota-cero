@@ -193,10 +193,10 @@
     demoMove(`${d1}T16:05:00`, 'Gasto', 'tq4', '', 480, 'Preparación de alimentos');
 
     // Fugas
-    const f1 = { id: id('f'), folio: 4, fecha: `${ymd(addDays(now, -1))}T15:17`, ubicacion: 'Área Norte', descripcion: 'Fuga en la llave del lavabo, gotea constantemente.', prioridad: 'Media', foto: '', estado: 'Pendiente', reportadoPor: 'u4', atendida: '', resuelta: '', notas: '' };
-    const f2 = { id: id('f'), folio: 3, fecha: `${ymd(addDays(now, -14))}T10:05`, ubicacion: 'Baños de alumnos', descripcion: 'Sanitario con descarga continua.', prioridad: 'Alta', foto: '', estado: 'Resuelta', reportadoPor: 'u4', atendida: `${ymd(addDays(now, -14))}T10:40`, resuelta: `${ymd(addDays(now, -14))}T16:05`, notas: 'Se cambió el flotador.' };
+    const f1 = { id: id('f'), folio: 4, fecha: `${ymd(addDays(now, -1))}T15:17`, ubicacion: 'Baños de alumnos · Mujeres · Servicios escolares', descripcion: 'Fuga en la llave del lavabo, gotea constantemente.', prioridad: 'Media', foto: '', estado: 'Pendiente', reportadoPor: 'u4', atendida: '', resuelta: '', notas: '' };
+    const f2 = { id: id('f'), folio: 3, fecha: `${ymd(addDays(now, -14))}T10:05`, ubicacion: 'Baños de alumnos · Hombres · Cancha', descripcion: 'Sanitario con descarga continua.', prioridad: 'Alta', foto: '', estado: 'Resuelta', reportadoPor: 'u4', atendida: `${ymd(addDays(now, -14))}T10:40`, resuelta: `${ymd(addDays(now, -14))}T16:05`, notas: 'Se cambió el flotador.' };
     const f3 = { id: id('f'), folio: 2, fecha: `${ymd(addDays(now, -30))}T08:30`, ubicacion: 'Jardines', descripcion: 'Manguera de riego rota.', prioridad: 'Media', foto: '', estado: 'Resuelta', reportadoPor: 'u5', atendida: `${ymd(addDays(now, -30))}T11:00`, resuelta: `${ymd(addDays(now, -29))}T04:30`, notas: 'Se reemplazó la manguera.' };
-    const f4 = { id: id('f'), folio: 1, fecha: `${ymd(addDays(now, -47))}T13:20`, ubicacion: 'Cafetería', descripcion: 'Goteo en la tarja de la cocina.', prioridad: 'Baja', foto: '', estado: 'Resuelta', reportadoPor: 'u2', atendida: `${ymd(addDays(now, -47))}T14:00`, resuelta: `${ymd(addDays(now, -47))}T16:20`, notas: '' };
+    const f4 = { id: id('f'), folio: 1, fecha: `${ymd(addDays(now, -47))}T13:20`, ubicacion: 'Laboratorio de cómputo', descripcion: 'Goteo en el lavabo junto a la entrada.', prioridad: 'Baja', foto: '', estado: 'Resuelta', reportadoPor: 'u2', atendida: `${ymd(addDays(now, -47))}T14:00`, resuelta: `${ymd(addDays(now, -47))}T16:20`, notas: '' };
     db.fugas.push(f1, f2, f3, f4);
 
     // Mantenimiento
@@ -218,9 +218,9 @@
     // Actividades (bitácora)
     db.actividades = [
       { id: id('a'), fecha: `${ymd(now)}T10:24`, texto: 'Se registró un nuevo consumo: 1,250 L', tipo: 'consumo', usuarioId: 'u3' },
-      { id: id('a'), fecha: f1.fecha, texto: 'Se reportó la fuga F-0004 en Área Norte', tipo: 'fuga', usuarioId: 'u4' },
+      { id: id('a'), fecha: f1.fecha, texto: 'Se reportó la fuga F-0004 en Baños de alumnos · Mujeres · Servicios escolares', tipo: 'fuga', usuarioId: 'u4' },
       { id: id('a'), fecha: `${ymd(addDays(now, -2))}T09:12`, texto: 'Se actualizó el nivel de cisterna: 78%', tipo: 'cisterna', usuarioId: 'u3' },
-      { id: id('a'), fecha: `${ymd(addDays(now, -14))}T16:05`, texto: 'Se resolvió la fuga F-0003 en Baños de alumnos', tipo: 'fuga', usuarioId: 'u3' },
+      { id: id('a'), fecha: `${ymd(addDays(now, -14))}T16:05`, texto: 'Se resolvió la fuga F-0003 en Baños de alumnos · Hombres · Cancha', tipo: 'fuga', usuarioId: 'u3' },
       { id: id('a'), fecha: `${ymd(addDays(now, -16))}T11:30`, texto: 'Se dio de alta el medidor M-06 Riego de jardines', tipo: 'medidor', usuarioId: 'u2' }
     ];
     return db;

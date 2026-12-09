@@ -52,6 +52,7 @@
     note.classList.toggle('api', api);
     note.innerHTML = `<i></i>${api ? 'Conectado al servidor (API PHP + MySQL).' : 'Modo demostración: los datos se guardan solo en este navegador.'}`;
     setTimeout(() => { try { $('loginEmail').focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 50);
+    if (AC.navidad) AC.navidad.refresh();
   }
 
   /* Alterna entre "Iniciar sesión" y "Crear cuenta" en la misma tarjeta */
@@ -181,6 +182,7 @@
     refreshChrome();
     route();
     if (AC.eggs) AC.eggs.onLogin();
+    if (AC.navidad) AC.navidad.refresh();
   }
 
   function logout() {

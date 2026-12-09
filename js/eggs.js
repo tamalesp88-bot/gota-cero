@@ -18,7 +18,8 @@
     mascota: { icon: '🗨️', name: 'Mejor amigo', desc: 'Platicaste con Gotita en el Dashboard.' },
     salpicon: { icon: '💦', name: 'Salpicón', desc: 'Reventaste la gota gigante de la entrada.' },
     arcoiris: { icon: '🌈', name: 'Después de la lluvia', desc: 'Pintaste todo de colores.' },
-    buho: { icon: '🦉', name: 'Búho nocturno', desc: 'Entraste de madrugada. ¡Hasta el agua duerme!' }
+    buho: { icon: '🦉', name: 'Búho nocturno', desc: 'Entraste de madrugada. ¡Hasta el agua duerme!' },
+    navidad: { icon: '🎄', name: 'Espíritu navideño', desc: 'Encontraste el arbolito escondido y encendiste la Navidad.' }
   };
   const TOTAL = Object.keys(EGGS).length;
 

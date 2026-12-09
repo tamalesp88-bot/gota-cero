@@ -21,8 +21,7 @@
   const cv = document.getElementById('fxCanvas');
   const ctx = cv && cv.getContext ? cv.getContext('2d') : null;
   let W = 0, H = 0, DPR = 1;
-  const motes = [], bubbles = [], ripples = [], drops = [], rain = [];
-  let rainUntil = 0, bubbleBoostUntil = 0;
+  const motes = [], bubbles = [], ripples = [], drops = [];
   const mouse = { x: -999, y: -999, lx: -999, ly: -999, nx: 0, ny: 0, sx: 0, sy: 0 };
   const COLORS = ['103, 232, 249', '45, 212, 191', '124, 196, 255', '165, 243, 252'];
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -79,11 +78,11 @@
     }
 
     // Burbujas
-    const wantB = now < bubbleBoostUntil ? 70 : 14;
+    const wantB = 14;
     while (bubbles.length < wantB) bubbles.push(newBubble(false));
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
-      b.y -= b.s * (now < bubbleBoostUntil ? 2.2 : 1); b.w += .035;
+      b.y -= b.s; b.w += .035;
       const x = b.x + Math.sin(b.w) * 7 - mouse.sx * 10;
       if (b.y < -20) { if (bubbles.length > wantB) { bubbles.splice(i, 1); continue; } Object.assign(b, newBubble(false)); }
       ctx.strokeStyle = `rgba(165, 243, 252, ${b.a})`; ctx.lineWidth = 1;
@@ -111,23 +110,6 @@
       d.vy += d.g; d.x += d.vx; d.y += d.vy; d.life -= d.decay;
       if (d.life <= 0 || d.y > H + 30) { drops.splice(i, 1); continue; }
       drawDrop(d.x, d.y, d.r, d.color, Math.max(0, d.life));
-    }
-
-    // Lluvia (easter egg de tormenta)
-    if (now < rainUntil || rain.length) {
-      if (now < rainUntil) while (rain.length < 260) rain.push({ x: rnd(-100, W), y: rnd(-H, 0), l: rnd(10, 26), v: rnd(12, 20) });
-      ctx.strokeStyle = 'rgba(186, 230, 253, .45)'; ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (let i = rain.length - 1; i >= 0; i--) {
-        const p = rain[i];
-        p.y += p.v; p.x += p.v * .25;
-        if (p.y > H) {
-          if (now < rainUntil) { p.y = rnd(-60, 0); p.x = rnd(-100, W); if (Math.random() < .25) ripples.push({ x: p.x, y: H - rnd(4, 40), t: now, dur: 700, max: rnd(6, 14), rings: 1, flat: .3, c: '186, 230, 253' }); }
-          else { rain.splice(i, 1); continue; }
-        }
-        ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .25, p.y - p.l);
-      }
-      ctx.stroke();
     }
 
     if (!reduce && !fx.lite) requestAnimationFrame(frame);
@@ -158,21 +140,167 @@
   }
   fx.measure = measure;
 
+  /* ==========================================================
+     Capa superior de efectos (secretos, salpicaduras, lluvia…)
+     Va ENCIMA del contenido y funciona aun en modo ligero: solo
+     corre mientras hay algo que dibujar y luego se detiene.
+     ========================================================== */
+  const top = (() => {
+    const c = document.createElement('canvas');
+    c.className = 'fx-top'; c.setAttribute('aria-hidden', 'true');
+    const g = c.getContext && c.getContext('2d');
+    let w = 0, h = 0, running = false, mounted = false;
+    const P = { drops: [], ripples: [], rain: [], bubbles: [], bolts: [], sparks: [] };
+    let rainEnd = 0, bubEnd = 0;
+    function size() {
+      const d = Math.min(1.5, window.devicePixelRatio || 1);
+      w = window.innerWidth; h = window.innerHeight;
+      c.width = Math.round(w * d); c.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function mount() {
+      if (mounted || !g || !document.body) return;
+      mounted = true; document.body.appendChild(c); size();
+      window.addEventListener('resize', size);
+    }
+    const busy = (now) => now < rainEnd || now < bubEnd || P.drops.length || P.ripples.length || P.rain.length || P.bubbles.length || P.bolts.length || P.sparks.length;
+    function drop(x, y, r, color, alpha) {
+      g.globalAlpha = alpha; g.fillStyle = color; g.beginPath();
+      g.moveTo(x, y - r * 2); g.bezierCurveTo(x + r * .3, y - r * 1.2, x + r, y - r * .6, x + r, y);
+      g.arc(x, y, r, 0, Math.PI); g.bezierCurveTo(x - r, y - r * .6, x - r * .3, y - r * 1.2, x, y - r * 2); g.fill();
+      g.globalAlpha = 1;
+    }
+    function star(x, y, r, rot) {
+      g.beginPath();
+      for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .38 : r; const a = rot + i * Math.PI / 4; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      g.closePath(); g.fill();
+    }
+    function step(now) {
+      g.clearRect(0, 0, w, h);
+      // Lluvia inclinada con salpicaduras en el piso
+      if (now < rainEnd) while (P.rain.length < (fx.lite ? 140 : 280)) P.rain.push({ x: rnd(-200, w), y: rnd(-h, 0), l: rnd(14, 30), v: rnd(14, 22), a: rnd(.25, .6) });
+      if (P.rain.length) {
+        g.lineWidth = 1.2; g.lineCap = 'round';
+        for (let i = P.rain.length - 1; i >= 0; i--) {
+          const p = P.rain[i]; p.y += p.v; p.x += p.v * .28;
+          if (p.y > h - rnd(0, 30)) {
+            if (Math.random() < .5) P.ripples.push({ x: p.x, y: p.y, t: now, dur: 520, max: rnd(5, 12), rings: 1, flat: .3, c: '186, 230, 253' });
+            if (now < rainEnd) { p.y = rnd(-80, 0); p.x = rnd(-200, w); } else { P.rain.splice(i, 1); continue; }
+          }
+          g.strokeStyle = `rgba(200, 235, 255, ${p.a})`;
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.l * .28, p.y - p.l); g.stroke();
+        }
+      }
+      // Rayos ramificados
+      for (let i = P.bolts.length - 1; i >= 0; i--) {
+        const b = P.bolts[i]; const k = (now - b.t) / b.dur;
+        if (k >= 1) { P.bolts.splice(i, 1); continue; }
+        const a = k < .15 ? 1 : (1 - k) * (Math.sin(k * 60) > 0 ? 1 : .45);
+        g.save(); g.shadowColor = '#bae6fd'; g.shadowBlur = 24; g.lineJoin = 'round';
+        for (const seg of b.segs) {
+          g.strokeStyle = `rgba(240, 249, 255, ${a * seg.a})`; g.lineWidth = seg.w;
+          g.beginPath(); seg.pts.forEach((pt, j) => (j ? g.lineTo(pt[0], pt[1]) : g.moveTo(pt[0], pt[1]))); g.stroke();
+        }
+        g.restore();
+      }
+      // Burbujas que suben
+      if (now < bubEnd) while (P.bubbles.length < (fx.lite ? 40 : 80)) P.bubbles.push({ x: rnd(0, w), y: h + rnd(10, 300), r: rnd(2, 9), s: rnd(1, 2.6), wv: rnd(0, 6.28), a: rnd(.25, .6) });
+      for (let i = P.bubbles.length - 1; i >= 0; i--) {
+        const b = P.bubbles[i]; b.y -= b.s; b.wv += .05;
+        if (b.y < -20) { if (now < bubEnd) { b.y = h + rnd(10, 60); b.x = rnd(0, w); } else { P.bubbles.splice(i, 1); continue; } }
+        const x = b.x + Math.sin(b.wv) * 8;
+        g.strokeStyle = `rgba(186, 240, 255, ${b.a})`; g.lineWidth = 1.2;
+        g.beginPath(); g.arc(x, b.y, b.r, 0, 6.283); g.stroke();
+        g.fillStyle = `rgba(255, 255, 255, ${b.a})`; g.beginPath(); g.arc(x - b.r * .35, b.y - b.r * .35, b.r * .3, 0, 6.283); g.fill();
+      }
+      // Ondas
+      for (let i = P.ripples.length - 1; i >= 0; i--) {
+        const r = P.ripples[i]; const k = (now - r.t) / r.dur;
+        if (k >= 1) { P.ripples.splice(i, 1); continue; }
+        const e = 1 - Math.pow(1 - k, 3);
+        for (let j = 0; j < r.rings; j++) {
+          const kk = e - j * .14; if (kk <= 0) continue;
+          g.strokeStyle = `rgba(${r.c}, ${(1 - k) * (.75 - j * .18)})`; g.lineWidth = 2 - j * .5;
+          g.beginPath(); g.ellipse(r.x, r.y, r.max * kk, r.max * kk * r.flat, 0, 0, 6.283); g.stroke();
+        }
+      }
+      // Gotas con gravedad
+      for (let i = P.drops.length - 1; i >= 0; i--) {
+        const d = P.drops[i]; d.vy += d.g; d.x += d.vx; d.y += d.vy; d.life -= d.decay;
+        if (d.life <= 0 || d.y > h + 30) { P.drops.splice(i, 1); continue; }
+        drop(d.x, d.y, d.r, d.color, Math.max(0, d.life));
+      }
+      // Chispas, confeti y fuegos artificiales
+      for (let i = P.sparks.length - 1; i >= 0; i--) {
+        const p = P.sparks[i]; p.vy += p.g; p.vx *= p.fr; p.vy *= p.fr; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.decay;
+        if (p.life <= 0 || p.y > h + 40) { P.sparks.splice(i, 1); continue; }
+        g.globalAlpha = Math.min(1, p.life * 1.6); g.fillStyle = p.color;
+        if (p.kind === 'star') { g.shadowColor = p.color; g.shadowBlur = 10; star(p.x, p.y, p.r, p.rot); g.shadowBlur = 0; }
+        else if (p.kind === 'conf') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.rot * 2)); g.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9); g.restore(); }
+        else { g.shadowColor = p.color; g.shadowBlur = 8; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); g.shadowBlur = 0; }
+        g.globalAlpha = 1;
+      }
+      if (busy(now)) requestAnimationFrame(step); else { running = false; g.clearRect(0, 0, w, h); }
+    }
+    function kick() {
+      if (!g || reduce) return false;
+      mount(); if (!running) { running = true; requestAnimationFrame(step); }
+      return true;
+    }
+    function boltPath(x0, y0, len, ang, width, depth, out) {
+      const pts = [[x0, y0]]; let x = x0, y = y0; const n = Math.max(4, Math.round(len / 26));
+      for (let i = 0; i < n; i++) {
+        x += Math.sin(ang) * (len / n) + rnd(-18, 18); y += Math.cos(ang) * (len / n);
+        pts.push([x, y]);
+        if (depth < 2 && Math.random() < .22) boltPath(x, y, len * rnd(.25, .45), ang + rnd(-.9, .9), width * .55, depth + 1, out);
+      }
+      out.push({ pts, w: width, a: depth ? .7 : 1 });
+      return out;
+    }
+    return {
+      P, kick,
+      rain(ms) { rainEnd = performance.now() + (ms || 8000); kick(); },
+      bubbles(ms) { bubEnd = performance.now() + (ms || 8000); kick(); },
+      bolt(x) { if (!kick()) return; P.bolts.push({ t: performance.now(), dur: 650, segs: boltPath(x == null ? rnd(w * .15, w * .85) : x, -10, h * rnd(.55, .85), rnd(-.25, .25), 3.2, 0, []) }); },
+      get size() { return { w, h }; }
+    };
+  })();
+
   /* ---------- API pública de efectos ---------- */
   fx.ripple = (x, y, o) => {
     o = o || {};
-    ripples.push({ x, y, t: performance.now(), dur: o.dur || 900, max: o.max || 60, rings: o.rings || 3, flat: o.flat || 1, c: o.c || '103, 232, 249' });
+    const r = { x, y, t: performance.now(), dur: o.dur || 900, max: o.max || 60, rings: o.rings || 3, flat: o.flat || 1, c: o.c || '103, 232, 249' };
+    if (o.top || fx.lite) { if (top.kick()) top.P.ripples.push(r); } else ripples.push(r);
   };
   fx.splash = (x, y, n, o) => {
     o = o || {};
+    if (!top.kick()) return;
     for (let i = 0; i < (n || 18); i++) {
       const a = rnd(Math.PI * 1.05, Math.PI * 1.95); const sp = rnd(o.min || 3, o.max || 9);
-      drops.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g || .32, r: rnd(2, o.size || 5), life: 1, decay: rnd(.008, .018), color: o.color || (Math.random() < .5 ? '#67e8f9' : '#a5f3fc') });
+      top.P.drops.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g || .32, r: rnd(2, o.size || 5), life: 1, decay: rnd(.008, .018), color: o.color || (Math.random() < .5 ? '#67e8f9' : '#a5f3fc') });
     }
-    fx.ripple(x, y, { max: 80, flat: .35 });
+    fx.ripple(x, y, { max: 80, flat: .35, top: true });
   };
-  fx.rain = (ms) => { rainUntil = performance.now() + (ms || 8000); if (reduce) return; };
-  fx.bubbles = (ms) => { bubbleBoostUntil = performance.now() + (ms || 8000); };
+  /** Chispas: kind 'star' | 'conf' | 'dot'; colors = lista de colores. */
+  fx.sparks = (x, y, n, o) => {
+    o = o || {};
+    if (!top.kick()) return;
+    const colors = o.colors || ['#fde68a', '#fbbf24', '#fef3c7'];
+    for (let i = 0; i < (n || 24); i++) {
+      const a = o.up ? rnd(Math.PI * 1.15, Math.PI * 1.85) : rnd(0, 6.283); const sp = rnd(o.min || 2, o.max || 8);
+      top.P.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.g == null ? .12 : o.g, fr: o.fr || .985, r: rnd(o.rmin || 2, o.rmax || 5),
+        rot: rnd(0, 6.28), vr: rnd(-.25, .25), life: 1, decay: rnd(.008, .016) * (o.fast ? 1.8 : 1), color: colors[(Math.random() * colors.length) | 0], kind: o.kind || 'star' });
+    }
+  };
+  /** Fuego artificial: cohete invisible que estalla en un anillo de chispas. */
+  fx.firework = (x, y, colors) => {
+    fx.sparks(x, y, 46, { kind: 'dot', colors: colors || ['#fde68a', '#f59e0b', '#fff'], min: 3, max: 7.5, g: .06, fr: .965, rmin: 1.4, rmax: 2.6 });
+    fx.sparks(x, y, 10, { kind: 'star', colors: ['#fff'], min: 1, max: 3, g: .04, rmin: 3, rmax: 5 });
+  };
+  fx.confetti = (x, y, n) => fx.sparks(x, y, n || 80, { kind: 'conf', up: true, min: 6, max: 15, g: .25, fr: .975, rmin: 3, rmax: 6,
+    colors: ['#22d3ee', '#a5f3fc', '#fde68a', '#f472b6', '#34d399', '#818cf8'] });
+  fx.rain = (ms) => { top.rain(ms); };
+  fx.bubbles = (ms) => { top.bubbles(ms); };
+  fx.bolt = (x) => top.bolt(x);
 
   /* ==========================================================
      Cursor personalizado
@@ -222,7 +350,7 @@
 
   /* Onda en el fondo al hacer clic (no en campos de texto) */
   document.addEventListener('pointerdown', (e) => {
-    if (reduce) return;
+    if (reduce || fx.lite) return;
     if (e.target.closest && e.target.closest('input, textarea, select')) return;
     fx.ripple(e.clientX, e.clientY, { max: 46, dur: 800 });
   }, { passive: true });

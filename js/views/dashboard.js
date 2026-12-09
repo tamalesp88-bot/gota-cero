@@ -51,7 +51,8 @@
       const delta = ayer > 0 ? Math.round((hoy - ayer) / ayer * 100) : null;
       const deltaHtml = delta === null ? '' :
         `<span class="stat-delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'}" title="Comparado con ayer (${fmtL(ayer)})">${delta > 0 ? '↑' : delta < 0 ? '↓' : '='} ${Math.abs(delta)}%</span>`;
-      const lv = AC.calc.tankLevels();
+      const lv = AC.calc.tankLevels('Cisterna');
+      const tin = AC.calc.tankLevels('Tinaco');
       const alerts = AC.calc.alerts();
       const ahorro = AC.calc.savingToday();
       const lvlClass = lv.pct !== null && lv.pct < AC.store.settings().umbralNivelBajo ? 'bad' : '';
@@ -107,7 +108,16 @@
           ${AC.art.splash()}
           <button class="btn-mini" type="button" data-action="tips">Ver recomendaciones ${AC.icon('arrow', 14)}</button>
         </aside>
-      </section>`;
+      </section>
+      ${tin.items.length ? `<section class="card tq-strip">
+        <div class="card-title"><h3>${AC.icon('tank', 20)} Tinacos <span class="muted small">· promedio ${tin.pct === null ? '—' : tin.pct + '%'}</span></h3>
+          ${AC.auth.can('cisternas') ? `<a class="card-link" href="#/agua">Distribuir agua ${AC.icon('arrow', 12)}</a>` : ''}</div>
+        <div class="tq-row">${tin.items.map((i) => {
+          const p = i.nivel === null ? 0 : i.nivel; const low = i.nivel !== null && i.nivel < AC.store.settings().umbralNivelBajo;
+          return `<div class="tq-mini ${low ? 'low' : ''}" style="--p:${p}%" title="${esc(i.cisterna.ubicacion)}">
+            <span class="tq-can"><i class="tq-lid"></i><i class="tq-liq"></i><em>${Math.round(p)}%</em></span>
+            <b>${esc(i.cisterna.nombre)}</b><small>${fmtL(i.litros || 0)}</small></div>`;
+        }).join('')}</div></section>` : ''}`;
 
       this.drawChart(root);
 

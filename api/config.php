@@ -62,11 +62,21 @@ unset($gcUrl, $rawUrl, $p, $qs, $sslMode);
 
 define('APP_ID', 'gotacero');
 define('APP_NAME', 'Gota Cero');
-define('API_VERSION', '3.0');
+define('API_VERSION', '4.0');
 define('SESSION_HOURS', 8);            // duración de la sesión (se renueva con el uso)
 define('BACKUP_EVERY_HOURS', 24);      // respaldo automático periódico
 define('BACKUP_KEEP', 30);             // cuántos respaldos conservar
 define('MAX_PHOTO_MB', 5);
+define('TINACO_LITROS', 2000);         // capacidad de cada tinaco
+/** Tinacos que se crean al instalar: [id, nombre, ubicación] (todos de TINACO_LITROS) */
+const TINACOS = [
+    ['tq1', 'Tinaco 1', 'Edificio A'],
+    ['tq2', 'Tinaco 2', 'Edificio B'],
+    ['tq3', 'Tinaco 3', 'Baños de alumnos'],
+    ['tq4', 'Tinaco 4', 'Cafetería'],
+    ['tq5', 'Tinaco 5', 'Laboratorio'],
+    ['tq6', 'Tinaco 6', 'Dirección y oficinas'],
+];
 
 date_default_timezone_set('America/Mexico_City');
 

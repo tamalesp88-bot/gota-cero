@@ -33,11 +33,12 @@ CREATE TABLE IF NOT EXISTS sesiones (
   CONSTRAINT fk_sesiones_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------- Cisternas y lecturas de nivel ----------
+-- ---------- Depósitos (cisternas y tinacos) y lecturas de nivel ----------
 CREATE TABLE IF NOT EXISTS cisternas (
   id_cisterna  VARCHAR(40) NOT NULL,
   nombre       VARCHAR(60) NOT NULL,
   ubicacion    VARCHAR(60) NOT NULL,
+  tipo         ENUM('Cisterna','Tinaco') NOT NULL DEFAULT 'Cisterna',
   capacidad    INT UNSIGNED NOT NULL COMMENT 'Litros',
   estado       VARCHAR(20) NOT NULL DEFAULT 'Activa',
   PRIMARY KEY (id_cisterna)
@@ -47,13 +48,37 @@ CREATE TABLE IF NOT EXISTS lecturas (
   id_lectura   VARCHAR(40) NOT NULL,
   id_cisterna  VARCHAR(40) NOT NULL,
   fecha        DATETIME    NOT NULL,
-  nivel        TINYINT UNSIGNED NOT NULL COMMENT 'Porcentaje 0-100',
+  nivel        DECIMAL(5,2) NOT NULL COMMENT 'Porcentaje 0-100 (con decimales)',
   id_usuario   VARCHAR(40) NULL,
+  id_movimiento VARCHAR(40) NULL COMMENT 'Movimiento de agua que generó la lectura (si aplica)',
   PRIMARY KEY (id_lectura),
   KEY ix_lecturas_cisterna_fecha (id_cisterna, fecha),
   CONSTRAINT fk_lecturas_cisterna FOREIGN KEY (id_cisterna) REFERENCES cisternas (id_cisterna) ON DELETE CASCADE,
   CONSTRAINT fk_lecturas_usuario  FOREIGN KEY (id_usuario)  REFERENCES usuarios (id_usuario)  ON DELETE SET NULL,
   CONSTRAINT ck_lecturas_nivel CHECK (nivel BETWEEN 0 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- Movimientos de agua entre depósitos ----------
+--  Traspaso: de un depósito a otro (p. ej. cisterna → tinaco)
+--  Llegada:  agua que llega de fuera a un depósito (pipa, toma municipal)
+--  Gasto:    agua que se usó de un depósito (captura manual)
+CREATE TABLE IF NOT EXISTS movimientos (
+  id_movimiento VARCHAR(40)  NOT NULL,
+  fecha         DATETIME     NOT NULL,
+  tipo          ENUM('Traspaso','Llegada','Gasto') NOT NULL,
+  id_origen     VARCHAR(40)  NULL COMMENT 'Depósito que entrega (Traspaso, Gasto)',
+  id_destino    VARCHAR(40)  NULL COMMENT 'Depósito que recibe (Traspaso, Llegada)',
+  litros        INT UNSIGNED NOT NULL,
+  origen_nombre  VARCHAR(60) NULL COMMENT 'Se guarda el nombre por si el depósito se elimina',
+  destino_nombre VARCHAR(60) NULL,
+  notas         VARCHAR(300) NULL,
+  id_usuario    VARCHAR(40)  NULL,
+  PRIMARY KEY (id_movimiento),
+  KEY ix_movimientos_fecha (fecha),
+  CONSTRAINT fk_mov_origen  FOREIGN KEY (id_origen)  REFERENCES cisternas (id_cisterna) ON DELETE SET NULL,
+  CONSTRAINT fk_mov_destino FOREIGN KEY (id_destino) REFERENCES cisternas (id_cisterna) ON DELETE SET NULL,
+  CONSTRAINT fk_mov_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE SET NULL,
+  CONSTRAINT ck_mov_litros CHECK (litros > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- Medidores de agua: toma municipal (entrada) y submedidores por área ----------

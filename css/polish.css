@@ -1,0 +1,117 @@
+/* ==========================================================
+   Gota Cero · Capa de pulido visual (v5)
+   Se carga al final: refina tipografía, tarjetas, KPI, tablas,
+   formularios, insignias y microinteracciones de toda la app.
+   ========================================================== */
+
+/* ---------- Tipografía y ritmo ---------- */
+body { font-feature-settings: 'ss01', 'cv11'; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.view { --stagger: .06s; }
+h1, h2, h3, .stat-value, .kpi b { letter-spacing: -.02em; }
+
+/* Encabezado de sección con barra luminosa */
+.section-title h2 { position: relative; display: flex; align-items: center; gap: 12px; }
+.section-title h2::before {
+  content: ''; width: 6px; height: 22px; border-radius: 6px; flex: none;
+  background: linear-gradient(180deg, #a5f3fc, #22d3ee 50%, #2563eb); box-shadow: 0 0 14px rgba(34, 211, 238, .9);
+}
+
+/* ---------- Encabezado de página: ícono con aro giratorio ---------- */
+.top-title .ic-badge { position: relative; isolation: isolate; }
+.top-title .ic-badge::after {
+  content: ''; position: absolute; inset: -3px; border-radius: inherit; z-index: -1; padding: 1.5px;
+  background: conic-gradient(from var(--ang, 0deg), transparent 0 55%, #67e8f9 75%, #2dd4bf 85%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ringSpin 4s linear infinite;
+}
+@keyframes ringSpin { to { --ang: 360deg; } }
+
+/* ---------- Tarjetas: borde superior de luz ---------- */
+.card::before {
+  background:
+    linear-gradient(90deg, transparent, rgba(165, 243, 252, .6), transparent) 50% 0 / 55% 1px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%);
+  transition: background-size .6s var(--ease-out);
+}
+.card:hover::before { background-size: 96% 1px, auto; }
+
+/* ---------- KPI: cada uno con su color ---------- */
+.kpi-grid > .kpi:nth-child(4n + 1) { --k1: #a5f3fc; --k2: #22d3ee; }
+.kpi-grid > .kpi:nth-child(4n + 2) { --k1: #a7f3d0; --k2: #34d399; }
+.kpi-grid > .kpi:nth-child(4n + 3) { --k1: #c4b5fd; --k2: #8b5cf6; }
+.kpi-grid > .kpi:nth-child(4n + 4) { --k1: #fde68a; --k2: #fbbf24; }
+.kpi { position: relative; overflow: hidden; isolation: isolate; padding: 18px 20px 16px; transition: transform .4s var(--ease-spring), box-shadow .35s, border-color .3s; }
+.kpi::after {
+  left: 18px; right: auto; top: 0; bottom: auto; width: 44px; height: 3px; border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--k1, #a5f3fc), var(--k2, #22d3ee)); box-shadow: 0 0 14px var(--k2, #22d3ee);
+  transition: width .5s var(--ease-out);
+}
+.kpi:hover::after { width: calc(100% - 36px); }
+.kpi > small { font-size: 11.5px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
+.kpi > b {
+  font-size: 27px; margin-top: 6px;
+  background: linear-gradient(180deg, #fff 30%, var(--k1, #a5f3fc)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--k2, #22d3ee) 45%, transparent));
+}
+.kpi > em { color: var(--k1, #99f6e4); font-weight: 600; opacity: .85; }
+.kpi-grid > .kpi { background-image: radial-gradient(160px 120px at 100% 0%, color-mix(in srgb, var(--k2, #22d3ee) 16%, transparent), transparent 70%), var(--grad-card); }
+.kpi:hover { transform: translateY(-3px); box-shadow: var(--e3), 0 0 36px -16px var(--k2, #22d3ee); }
+
+/* ---------- Formularios ---------- */
+.field > label { font-size: 12.5px; letter-spacing: .3px; }
+.input, .select, .textarea { border-radius: 13px; transition: border-color .25s, box-shadow .3s, background .25s; }
+.input:focus, .select:focus, .textarea:focus {
+  background: rgba(4, 22, 38, .9);
+  box-shadow: 0 0 0 1px rgba(103, 232, 249, .7), 0 0 0 5px rgba(34, 211, 238, .14), 0 0 26px -6px rgba(34, 211, 238, .6);
+}
+input[type="number"]::-webkit-inner-spin-button { opacity: .35; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(.8) sepia(1) hue-rotate(150deg) saturate(3); cursor: pointer; }
+
+/* ---------- Tablas ---------- */
+.table th { font-size: 11px; text-transform: uppercase; }
+.table td { transition: background .2s; }
+.table tbody tr { position: relative; }
+.table tbody tr td:first-child { position: relative; }
+.table tbody tr td:first-child::before {
+  content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #a5f3fc, #22d3ee); box-shadow: 0 0 10px #22d3ee; opacity: 0; transform: scaleY(.3); transition: opacity .25s, transform .3s var(--ease-spring);
+}
+.table tbody tr:hover td:first-child::before { opacity: 1; transform: scaleY(1); }
+.table tbody tr:hover td { background: linear-gradient(90deg, rgba(34, 211, 238, .1), rgba(34, 211, 238, .03)); }
+.table-empty { padding: 34px 16px; text-align: center; font-weight: 600; }
+.table-empty::before {
+  content: ''; display: block; width: 38px; height: 46px; margin: 0 auto 10px; opacity: .5;
+  background: linear-gradient(180deg, #67e8f9, #2563eb);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Cpath d='M12 1C12 1 2 13 2 19a10 10 0 0 0 20 0C22 13 12 1 12 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Cpath d='M12 1C12 1 2 13 2 19a10 10 0 0 0 20 0C22 13 12 1 12 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: emptyBob 3s ease-in-out infinite;
+}
+@keyframes emptyBob { 50% { transform: translateY(-5px); } }
+
+/* ---------- Insignias con punto luminoso ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: .2px; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
+
+/* ---------- Botones ---------- */
+.btn { letter-spacing: .1px; }
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn-primary { background-size: 200% 100%; transition: background-position .5s var(--ease-out), transform .25s var(--ease-spring), box-shadow .3s; }
+.btn-primary:hover { background-position: 100% 0; }
+:focus-visible { outline: 2px solid var(--cyan-400); outline-offset: 3px; border-radius: 8px; }
+
+/* ---------- Barra lateral: indicador del grupo activo ---------- */
+.nav-group-label, .nav .group { position: relative; }
+
+/* ---------- Modales ---------- */
+.modal-head h2, .modal-head h3 { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Aviso enlazado ---------- */
+a.banner { color: inherit; }
+
+/* ---------- Accesibilidad / rendimiento ---------- */
+html.fx-lite .top-title .ic-badge::after, html.fx-lite .table-empty::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .top-title .ic-badge::after, .table-empty::before { animation: none; } }
+@media print {
+  .section-title h2::before, .badge::before, .table-empty::before, .card::before { display: none !important; }
+  .kpi > b { background: none !important; color: #111 !important; filter: none !important; }
+}

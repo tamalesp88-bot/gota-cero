@@ -151,7 +151,34 @@ check('CP-16', 'La bitácora conserva fecha, usuario y acción (alta de la fuga 
 $t = call('GET', 'data', null, $dir);
 check('CP-17', 'La carga completa de datos responde en menos de 2 segundos', $t['status'] === 200 && $t['ms'] < 2000, sprintf('%.0f ms', $t['ms']));
 
+/* --- CP-21 Distribución de agua: traspaso, llegada y gasto entre depósitos --- */
+$cx = call('POST', 'cisternas', ['nombre' => 'Cisterna de prueba', 'ubicacion' => 'Pruebas', 'tipo' => 'Cisterna', 'capacidad' => 1000], $dir)['json']['data']['id'] ?? '';
+$tx = call('POST', 'cisternas', ['nombre' => 'Tinaco de prueba', 'ubicacion' => 'Pruebas', 'tipo' => 'Tinaco', 'capacidad' => 2000], $dir)['json']['data']['id'] ?? '';
+call('POST', 'lecturas', ['cisternaId' => $cx, 'fecha' => date('Y-m-d\TH:i', time() - 120), 'nivel' => 50], $mant);
+$mv1 = call('POST', 'movimientos', ['tipo' => 'Traspaso', 'origenId' => $cx, 'destinoId' => $tx, 'litros' => 300], $mant);
+$niv = []; foreach (($mv1['json']['lecturas'] ?? []) as $lx) $niv[$lx['cisternaId']] = $lx['nivel'];
+$mv2 = call('POST', 'movimientos', ['tipo' => 'Traspaso', 'origenId' => $cx, 'destinoId' => $tx, 'litros' => 300], $mant);
+$mv3 = call('POST', 'movimientos', ['tipo' => 'Llegada', 'destinoId' => $tx, 'litros' => 1800], $mant);
+$mv4 = call('POST', 'movimientos', ['tipo' => 'Gasto', 'origenId' => $tx, 'litros' => 100, 'notas' => 'Prueba'], $mant);
+$mv5 = call('POST', 'movimientos', ['tipo' => 'Gasto', 'origenId' => $tx, 'litros' => 10], $alu);
+check('CP-21', 'Traspaso cisterna → tinaco ajusta ambos niveles; no se pasa más agua de la que hay ni de la que cabe; gasto manual; el alumno no puede',
+    $mv1['status'] === 201 && ($niv[$cx] ?? null) == 20 && ($niv[$tx] ?? null) == 15 && $mv2['status'] === 422 && $mv3['status'] === 422
+    && $mv4['status'] === 201 && ($mv4['json']['lecturas'][0]['nivel'] ?? null) == 10 && $mv5['status'] === 403,
+    'HTTP ' . $mv1['status'] . '/' . $mv2['status'] . '/' . $mv3['status'] . '/' . $mv4['status'] . '/' . $mv5['status']);
+
+/* --- CP-22 Registro público de cuentas --- */
+$correoNuevo = 'registro.' . bin2hex(random_bytes(3)) . '@escuela.edu';
+$rg = call('POST', 'register', ['nombre' => 'Cuenta de Prueba', 'correo' => $correoNuevo, 'password' => 'agua123']);
+$rgDup = call('POST', 'register', ['nombre' => 'Cuenta de Prueba', 'correo' => $correoNuevo, 'password' => 'agua123']);
+check('CP-22', 'Cualquiera puede registrarse (entra como Alumno) y no se repiten correos',
+    $rg['status'] === 201 && ($rg['json']['user']['rol'] ?? '') === 'alumno' && $rgDup['status'] === 409);
+$rgId = $rg['json']['user']['id'] ?? '';
+if (!empty($rg['json']['token'])) call('POST', 'logout', null, $rg['json']['token']);
+
 /* --- Limpieza de los registros de prueba --- */
+foreach ([$mv1, $mv4] as $mv) if (!empty($mv['json']['data']['id'])) call('DELETE', 'movimientos', null, $dir, ['id' => $mv['json']['data']['id']]);
+foreach ([$cx, $tx] as $id) if ($id) call('DELETE', 'cisternas', null, $dir, ['id' => $id]);
+if ($rgId) call('DELETE', 'usuarios', null, $dir, ['id' => $rgId]);
 foreach ([['consumos', $cId], ['mantenimientos', $mn['json']['data']['id'] ?? ''], ['fugas', $fId], ['lecturas', $l['json']['data']['id'] ?? ''],
           ['suministros', $s1['json']['data']['id'] ?? ''], ['metas', $mt['json']['data']['id'] ?? ''], ['usuarios', $nuId],
           ['medidores', $mdC_id], ['medidores', $mdE_id]] as [$col, $id]) {

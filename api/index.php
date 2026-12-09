@@ -68,7 +68,7 @@ try {
             if ($method !== 'POST') break;
             require_perm($user, 'bitacora');
             db()->beginTransaction();
-            foreach (['mantenimientos', 'lecturas', 'consumos', 'suministros', 'fugas', 'metas', 'actividades'] as $t) q("DELETE FROM $t");
+            foreach (['mantenimientos', 'lecturas', 'movimientos', 'consumos', 'suministros', 'fugas', 'metas', 'actividades'] as $t) q("DELETE FROM $t");
             db()->commit();
             audit($user, 'eliminar', 'Datos operativos', null, 'Borró todos los datos operativos');
             out(['ok' => true]);
@@ -77,6 +77,7 @@ try {
     }
     throw new ApiError('Ruta no encontrada.', 404);
 } catch (ApiError $e) {
+    try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) { /* sin conexión */ }
     out(['ok' => false, 'error' => $e->getMessage()], $e->status);
 } catch (PDOException $e) {
     if (db()->inTransaction()) db()->rollBack();
@@ -212,6 +213,7 @@ function crud(string $col, string $method, ?string $id, array $user): void {
     /* ----- Alta ----- */
     if ($method === 'POST') {
         require_perm($user, perm_for($col, 'create'));
+        if ($col === 'movimientos') water_move($in, $user);
         $v = validate_fields($col, $in, true);
         $newId = (isset($in['id']) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', (string)$in['id'])) ? $in['id'] : uniqid($col[0]);
         if ($find($newId)) $newId = uniqid($col[0]);
@@ -350,6 +352,61 @@ function check_meter_def(array $v, ?string $id): void {
     if ((int)$dup) throw new ApiError('Ya existe un medidor con ese código.', 422);
 }
 
+/* ==========================================================
+   Movimientos de agua: traspaso, llegada y gasto
+   El nivel de cada depósito es su última lectura; cada movimiento
+   genera lecturas nuevas con el nivel resultante.
+   ========================================================== */
+function tank_liters(array $tank): float {
+    $l = q('SELECT nivel FROM lecturas WHERE id_cisterna = ? ORDER BY fecha DESC, id_lectura DESC LIMIT 1', [$tank['id_cisterna']])->fetch();
+    return $l ? round((float)$l['nivel'] * (int)$tank['capacidad'] / 100, 2) : 0.0;
+}
+
+function water_move(array $in, array $user): void {
+    $v = validate_fields('movimientos', $in, true);
+    $tipo = $v['tipo']; $litros = (int)$v['litros'];
+    $needO = $tipo !== 'Llegada'; $needD = $tipo !== 'Gasto';
+    $oid = $needO ? (string)($v['origenId'] ?? '') : ''; $did = $needD ? (string)($v['destinoId'] ?? '') : '';
+    if ($needO && $oid === '') throw new ApiError($tipo === 'Gasto' ? 'Elige el depósito del que se gastó el agua.' : 'Elige el depósito que entrega el agua.', 422);
+    if ($needD && $did === '') throw new ApiError($tipo === 'Llegada' ? 'Elige el depósito que recibió el agua.' : 'Elige el depósito que recibe el agua.', 422);
+    if ($oid !== '' && $oid === $did) throw new ApiError('El origen y el destino deben ser diferentes.', 422);
+
+    $pdo = db(); $pdo->beginTransaction();
+    $lock = function (string $id) {
+        if ($id === '') return null;
+        $t = q('SELECT * FROM cisternas WHERE id_cisterna = ? FOR UPDATE', [$id])->fetch();
+        if (!$t) throw new ApiError('El depósito indicado no existe.', 422);
+        if ($t['estado'] === 'Inactiva') throw new ApiError("{$t['nombre']} está inactivo.", 422);
+        return $t;
+    };
+    $o = $lock($oid); $d = $lock($did);
+    $fmt = fn($n) => number_format($n, 0, '.', ',') . ' L';
+    if ($o) {
+        $has = tank_liters($o);
+        if ($litros > floor($has)) throw new ApiError("{$o['nombre']} solo tiene " . $fmt(floor($has)) . ' disponibles.', 422);
+    }
+    if ($d) {
+        $free = (int)$d['capacidad'] - tank_liters($d);
+        if ($litros > floor($free)) throw new ApiError("En {$d['nombre']} solo caben " . $fmt(max(0, floor($free))) . ' más (capacidad ' . $fmt((int)$d['capacidad']) . ').', 422);
+    }
+    $id = uniqid('w'); $now = now_sql();
+    q('INSERT INTO movimientos (id_movimiento, fecha, tipo, id_origen, id_destino, litros, origen_nombre, destino_nombre, notas, id_usuario) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        [$id, $now, $tipo, $o ? $oid : null, $d ? $did : null, $litros, $o['nombre'] ?? null, $d['nombre'] ?? null, to_db($v['notas'] ?? '', 's'), $user['id']]);
+    $lecturas = [];
+    foreach ([[$o, -1], [$d, 1]] as [$t, $sign]) {
+        if (!$t) continue;
+        $nivel = round(max(0, min(100, (tank_liters($t) + $sign * $litros) / (int)$t['capacidad'] * 100)), 2);
+        $lid = uniqid('l');
+        q('INSERT INTO lecturas (id_lectura, id_cisterna, fecha, nivel, id_usuario, id_movimiento) VALUES (?,?,?,?,?,?)', [$lid, $t['id_cisterna'], $now, $nivel, $user['id'], $id]);
+        $lecturas[] = row_to_json('lecturas', q('SELECT * FROM lecturas WHERE id_lectura = ?', [$lid])->fetch());
+    }
+    $pdo->commit();
+    $mov = row_to_json('movimientos', q('SELECT * FROM movimientos WHERE id_movimiento = ?', [$id])->fetch());
+    $txt = $tipo === 'Traspaso' ? "{$o['nombre']} → {$d['nombre']}" : ($tipo === 'Llegada' ? "llegó a {$d['nombre']}" : "gasto de {$o['nombre']}");
+    audit($user, 'crear', 'Movimiento de agua', $id, "$tipo: " . $fmt($litros) . " · $txt");
+    out(['ok' => true, 'data' => $mov, 'lecturas' => $lecturas], 201);
+}
+
 function active_directors(string $exceptId): int {
     return (int)q("SELECT COUNT(*) FROM usuarios WHERE rol = 'direccion' AND estado = 1 AND id_usuario <> ?", [$exceptId])->fetchColumn();
 }
@@ -364,10 +421,10 @@ function restore(array $d, array $user): void {
     if (!$usable) throw new ApiError('El respaldo no contiene un usuario de Dirección activo con contraseña utilizable.', 422);
     $pdo = db();
     $pdo->beginTransaction();
-    foreach (['sesiones', 'mantenimientos', 'lecturas', 'consumos', 'suministros', 'fugas', 'metas', 'actividades', 'medidores', 'cisternas', 'usuarios', 'configuracion'] as $t) q("DELETE FROM $t");
+    foreach (['sesiones', 'mantenimientos', 'lecturas', 'movimientos', 'consumos', 'suministros', 'fugas', 'metas', 'actividades', 'medidores', 'cisternas', 'usuarios', 'configuracion'] as $t) q("DELETE FROM $t");
     if (!empty($d['settings']) && is_array($d['settings'])) put_settings($d['settings']);
     // Orden de inserción que respeta las llaves foráneas
-    foreach (['usuarios', 'cisternas', 'lecturas', 'medidores', 'consumos', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'] as $col) {
+    foreach (['usuarios', 'cisternas', 'lecturas', 'movimientos', 'medidores', 'consumos', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'] as $col) {
         foreach (($d[$col] ?? []) as $o) if (is_array($o)) raw_insert($col, $o);
     }
     $pdo->commit();

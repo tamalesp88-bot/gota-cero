@@ -1,0 +1,168 @@
+/* ==========================================================
+   Gota Cero · Distribución de agua (cisternas ⇄ tinacos)
+   Depósitos dibujados con CSS: cisterna (ancha, de concreto)
+   y tinaco (cilindro con tapa), agua con ola y reflejo.
+   ========================================================== */
+
+/* ---------- Mapa de depósitos ---------- */
+.water-map { overflow: hidden; }
+.wm-grid { display: grid; grid-template-columns: minmax(0, .9fr) 70px minmax(0, 1.6fr); gap: 10px; align-items: stretch; }
+.wm-group h4 { font: 700 12px var(--font); letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-500); margin-bottom: 12px; }
+.wm-group h4 small { letter-spacing: .3px; text-transform: none; font-weight: 600; color: var(--ink-300); }
+.wm-row { display: grid; gap: 14px; }
+.wm-cis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.wm-tin { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+
+/* Tubería animada entre cisternas y tinacos */
+.wm-pipe { position: relative; align-self: center; height: 14px; border-radius: 99px; background: linear-gradient(180deg, #0b3350, #06223a); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(148, 233, 255, .15), 0 0 0 1px rgba(148, 233, 255, .1); overflow: hidden; }
+.wm-pipe i { position: absolute; top: 3px; left: -30%; width: 26%; height: 8px; border-radius: 99px; background: linear-gradient(90deg, transparent, #67e8f9, transparent); box-shadow: 0 0 12px #22d3ee; animation: pipeFlow 2.4s linear infinite; }
+.wm-pipe i:nth-child(2) { animation-delay: .8s; } .wm-pipe i:nth-child(3) { animation-delay: 1.6s; }
+@keyframes pipeFlow { to { left: 110%; } }
+
+/* ---------- Depósito ---------- */
+.wt {
+  --p: 50%; --liq1: #7ff0ff; --liq2: #22b8ee; --liq3: #1d4ed8;
+  position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 8px 12px;
+  border: 0; border-radius: 20px; color: var(--ink-900); text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(103, 232, 249, .08), transparent 60%), rgba(2, 12, 22, .35);
+  box-shadow: inset 0 0 0 1px rgba(148, 233, 255, .1);
+  transition: transform .35s var(--ease-spring), box-shadow .3s, background .3s;
+}
+.wt:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px rgba(103, 232, 249, .4), 0 14px 30px -14px rgba(34, 211, 238, .7); }
+.wt.low { --liq1: #fecdd3; --liq2: #fb7185; --liq3: #be123c; }
+.wt-vessel { position: relative; display: block; overflow: hidden; isolation: isolate;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015) 40%, rgba(0, 0, 0, .25)), #041626;
+  box-shadow: inset 0 0 0 2px rgba(148, 233, 255, .22), inset 0 -10px 20px rgba(0, 0, 0, .5), 0 10px 22px -10px rgba(0, 0, 0, .8); }
+.wt-cisterna .wt-vessel { width: 100%; max-width: 170px; height: 104px; border-radius: 14px 14px 18px 18px; }
+.wt-tinaco .wt-vessel { width: 66px; height: 96px; border-radius: 22px 22px 14px 14px / 16px 16px 10px 10px; }
+.wt-tinaco .wt-vessel::before { /* aros del tinaco */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(0, 0, 0, .28) 22px 24px, rgba(255, 255, 255, .06) 24px 25px);
+}
+.wt-lid { position: relative; z-index: 4; width: 34px; height: 13px; margin: 4px 0 -8px; border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #2b5878, #0d3350); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 4px rgba(0, 0, 0, .5); }
+.wt-liq { position: absolute; left: 0; right: 0; bottom: 0; height: var(--p); z-index: 1; border-radius: 0 0 inherit inherit;
+  background: linear-gradient(180deg, var(--liq1), var(--liq2) 45%, var(--liq3)); box-shadow: 0 0 26px -2px var(--liq2);
+  transition: height 1.4s var(--ease-out); }
+.wt-cisterna .wt-liq { border-radius: 0 0 18px 18px; }
+.wt-liq b { position: absolute; left: -20px; right: -20px; top: -7px; height: 14px; display: block;
+  background: radial-gradient(circle at 10px -2px, transparent 8px, var(--liq1) 9px) 0 0 / 20px 14px repeat-x; animation: tankWave 2.2s linear infinite; opacity: .95; }
+.wt.empty .wt-liq b { display: none; }
+.wt.empty .wt-pct { color: var(--ink-300); text-shadow: none; }
+.wt-glass { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 18%, rgba(255, 255, 255, .22) 24%, transparent 34%, transparent 70%, rgba(255, 255, 255, .08) 78%, transparent 86%); }
+.wt-pct { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; font: 800 17px var(--font-display); font-style: normal; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 12px rgba(2, 19, 31, .9); }
+.wt-cisterna .wt-pct { font-size: 22px; }
+.wt-name { font: 700 13px var(--font-display); margin-top: 6px; }
+.wt-sub { font-size: 12px; color: var(--cyan-300); font-weight: 700; font-variant-numeric: tabular-nums; }
+.wt-sub small { color: var(--ink-300); font-weight: 600; }
+.wt-tag { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 99px; font: 800 10px var(--font); letter-spacing: .5px; text-transform: uppercase; }
+
+/* Selección: origen (entrega) y destino (recibe) */
+.wt.is-origen { background: radial-gradient(120% 90% at 50% 0%, rgba(251, 191, 36, .16), transparent 60%), rgba(2, 12, 22, .45);
+  box-shadow: inset 0 0 0 2px rgba(252, 211, 77, .75), 0 0 28px -6px rgba(251, 191, 36, .7); }
+.wt.is-destino { background: radial-gradient(120% 90% at 50% 0%, rgba(52, 211, 153, .18), transparent 60%), rgba(2, 12, 22, .45);
+  box-shadow: inset 0 0 0 2px rgba(110, 231, 183, .8), 0 0 28px -6px rgba(52, 211, 153, .75); }
+.wt.is-origen .wt-tag { background: #fcd34d; color: #3b2600; }
+.wt.is-destino .wt-tag { background: #6ee7b7; color: #032b1d; }
+.wt:not(.is-origen):not(.is-destino) .wt-tag { display: none; }
+.wt-pulse { animation: wtPulse 1.2s var(--ease-out); }
+@keyframes wtPulse { 0% { transform: scale(1); } 25% { transform: scale(1.08); box-shadow: inset 0 0 0 2px #a5f3fc, 0 0 50px -4px #22d3ee; } 100% { transform: scale(1); } }
+
+/* ---------- Pestañas y formulario ---------- */
+.water-ops { position: relative; }
+.seg-lg { display: flex; width: 100%; padding: 5px; border-radius: 16px; }
+.seg-lg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; border-radius: 12px; font-size: 13.5px; font-weight: 700; }
+.wo-hint { margin: 12px 2px 16px; }
+.water-form { display: grid; gap: 16px; }
+.water-form.shake { animation: shake .55s cubic-bezier(.36, .07, .19, .97); }
+.wf-grid { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 12px; align-items: end; }
+.wf-grid-2 { grid-template-columns: 1fr 1fr; align-items: start; }
+.wf-grid-3 { grid-template-columns: 1.3fr 1fr 1fr; }
+.wf-field { display: grid; gap: 7px; }
+.wf-field > span { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-500); }
+.wf-arrow { height: 46px; display: grid; place-items: center; color: var(--cyan-400); filter: drop-shadow(0 0 8px rgba(34, 211, 238, .8)); animation: arrowNudge 1.6s ease-in-out infinite; }
+@keyframes arrowNudge { 50% { transform: translateX(5px); } }
+.input-xl { font: 800 22px var(--font-display) !important; padding: 12px 16px !important; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.wf-quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 20px; }
+.wf-grid-2 .wf-quick { padding-top: 24px; }
+.chip { border: 0; padding: 8px 13px; border-radius: 99px; font: 700 12.5px var(--font); color: var(--ink-700);
+  background: rgba(148, 233, 255, .07); box-shadow: inset 0 0 0 1px rgba(148, 233, 255, .16); transition: transform .25s var(--ease-spring), background .2s, color .2s; }
+.chip:hover { transform: translateY(-2px); background: rgba(103, 232, 249, .14); color: #fff; }
+.chip-hi { color: #02131f; background: linear-gradient(180deg, #a5f3fc, #22d3ee); box-shadow: 0 6px 16px -8px #22d3ee; }
+.chip-hi:hover { color: #02131f; background: linear-gradient(180deg, #cffafe, #67e8f9); }
+.wf-actions { display: flex; justify-content: flex-end; }
+.btn-lg { padding: 14px 26px; font-size: 15px; border-radius: 14px; }
+.btn.busy { opacity: .7; pointer-events: none; }
+
+/* ¿Llegó agua? */
+.wf-yesno { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wf-yesno > span { font-weight: 700; color: var(--ink-900); margin-right: 6px; }
+.wf-yesno label { cursor: pointer; }
+.wf-yesno input { position: absolute; opacity: 0; pointer-events: none; }
+.wf-yesno b { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 12px; font-size: 13.5px;
+  background: rgba(148, 233, 255, .05); box-shadow: inset 0 0 0 1px rgba(148, 233, 255, .14); color: var(--ink-500); transition: all .25s; }
+.wf-yesno input:checked + b { color: #032b1d; background: linear-gradient(180deg, #a7f3d0, #34d399); box-shadow: 0 8px 20px -10px #34d399; }
+.wf-yesno input[value="no"]:checked + b { color: #3b0712; background: linear-gradient(180deg, #fecdd3, #fb7185); box-shadow: 0 8px 20px -10px #fb7185; }
+.wf-yesno input:focus-visible + b { outline: 2px solid var(--cyan-400); outline-offset: 2px; }
+.water-form.no-llego .wf-yes, .water-form.no-llego .wf-preview { display: none; }
+
+/* Vista previa antes → después */
+.wf-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.wf-preview:empty { display: none; }
+.wp-row { padding: 14px 16px; border-radius: 16px; background: rgba(2, 12, 22, .4); box-shadow: inset 0 0 0 1px rgba(148, 233, 255, .1); animation: riseIn .4s var(--ease-out) backwards; }
+.wp-row.bad { box-shadow: inset 0 0 0 1px rgba(251, 113, 133, .55); background: rgba(251, 113, 133, .07); }
+.wp-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 10px; color: var(--ink-500); }
+.wp-head b { color: var(--ink-900); }
+.wp-head strong { color: #fff; }
+.wp-bar { position: relative; height: 12px; border-radius: 99px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); overflow: hidden; }
+.wp-bar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+.wp-before { left: 0; background: linear-gradient(90deg, #1d4ed8, #38bdf8); }
+.wp-after.up { background: repeating-linear-gradient(45deg, #6ee7b7 0 6px, #34d399 6px 12px); box-shadow: 0 0 12px #34d399; animation: barStripe 1s linear infinite; }
+.wp-after.down { background: repeating-linear-gradient(45deg, #fde68a 0 6px, #fbbf24 6px 12px); box-shadow: 0 0 12px #fbbf24; animation: barStripe 1s linear infinite; }
+@keyframes barStripe { to { background-position: 17px 0; } }
+.wp-row.bad .wp-after { background: #fb7185; box-shadow: 0 0 12px #fb7185; }
+.wp-foot { margin-top: 8px; font-size: 12px; color: var(--ink-500); }
+.wp-row.bad .wp-foot { color: #fda4af; font-weight: 700; }
+
+/* Historial */
+.mv-flow { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.mv-flow i { color: var(--cyan-400); display: inline-flex; }
+.mv-l { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mv-l.Llegada { color: #6ee7b7; } .mv-l.Gasto { color: #fcd34d; } .mv-l.Traspaso { color: var(--cyan-300); }
+
+/* Aviso en Cisternas */
+.water-cta { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; text-decoration: none; transition: transform .3s var(--ease-spring), background .2s; }
+.water-cta:hover { transform: translateY(-2px); background: rgba(56, 189, 248, .16); }
+.water-cta u { color: var(--cyan-300); }
+.tank-grid-sm { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* ---------- Tira de tinacos (dashboard) ---------- */
+.tq-strip { margin-top: 20px; }
+.tq-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px; }
+.tq-mini { --p: 50%; display: grid; justify-items: center; gap: 3px; padding: 12px 6px; border-radius: 16px; background: rgba(2, 12, 22, .3); box-shadow: inset 0 0 0 1px rgba(148, 233, 255, .08); }
+.tq-mini b { font: 700 12.5px var(--font-display); margin-top: 4px; }
+.tq-mini small { font-size: 11.5px; color: var(--cyan-300); font-weight: 700; }
+.tq-can { position: relative; width: 46px; height: 62px; margin-top: 8px; border-radius: 16px 16px 10px 10px / 12px 12px 8px 8px;
+  background: #041626; box-shadow: inset 0 0 0 2px rgba(148, 233, 255, .22), 0 8px 16px -8px rgba(0, 0, 0, .8); }
+.tq-lid { position: absolute; left: 50%; top: -8px; width: 24px; height: 9px; transform: translateX(-50%); border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #2b5878, #0d3350); }
+.tq-liq { position: absolute; left: 2px; right: 2px; bottom: 2px; height: calc(var(--p) - 4px); min-height: 0; border-radius: 0 0 9px 9px / 0 0 7px 7px;
+  background: linear-gradient(180deg, #7ff0ff, #22b8ee 50%, #1d4ed8); box-shadow: 0 0 16px -2px #22b8ee; transition: height 1.2s var(--ease-out); }
+.tq-mini.low .tq-liq { background: linear-gradient(180deg, #fecdd3, #fb7185 50%, #be123c); box-shadow: 0 0 16px -2px #fb7185; }
+.tq-can em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 12.5px var(--font-display); font-style: normal; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1000px) {
+  .wm-grid { grid-template-columns: 1fr; }
+  .wm-pipe { height: 10px; width: 60%; justify-self: center; }
+}
+@media (max-width: 700px) {
+  .wf-grid, .wf-grid-2, .wf-grid-3 { grid-template-columns: 1fr; }
+  .wf-arrow { height: 26px; transform: rotate(90deg); animation: none; }
+  .wf-grid-2 .wf-quick { padding-top: 0; }
+  .seg-lg { flex-direction: column; }
+  .wf-actions .btn { width: 100%; justify-content: center; }
+}
+html.fx-lite .wm-pipe i, html.fx-lite .wt-liq b, html.fx-lite .wf-arrow, html.fx-lite .wp-after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .wm-pipe i, .wt-liq b, .wf-arrow, .wp-after { animation: none !important; } }
+@media print { .water-ops, .wm-pipe { display: none !important; } }

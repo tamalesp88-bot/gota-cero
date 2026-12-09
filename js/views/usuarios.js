@@ -26,7 +26,7 @@
           { label: '', cls: 'actions', render: (u) => AC.ui.actionBtn('edit', u.id, 'edit', 'Editar') + (u.id !== me.id ? AC.ui.actionBtn('del', u.id, 'trash', 'Eliminar', true) : '') }
         ]
       })}</div>
-      <div class="banner info mt-2">${AC.icon('shield', 20)}<div><b>Permisos por rol.</b> Administrador (Dirección): acceso total. Administración: operación, reportes, medidores, metas y datos de la escuela. Mantenimiento: consumo, fugas, cisternas, lecturas de medidores y tareas. Docentes: consumo y fugas. Alumnos: reportar fugas y ver el dashboard.</div></div>`;
+      <div class="banner info mt-2">${AC.icon('shield', 20)}<div><b>Permisos por rol.</b> Administrador (Dirección): acceso total. Administración: operación, reportes, medidores, metas y datos de la escuela. Mantenimiento: consumo, fugas, cisternas y tinacos (distribución de agua), lecturas de medidores y tareas. Docentes: consumo y fugas. Alumnos: reportar fugas y ver el dashboard.</div></div>`;
       AC.ui.delegate(root, 'click', '[data-action]', (ev, el) => {
         const a = el.dataset.action;
         if (a === 'new') this.form(root);

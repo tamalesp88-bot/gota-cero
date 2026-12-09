@@ -19,12 +19,13 @@
   const KEY = 'gotacero.data.v1';
   const TOKEN_KEY = 'gotacero.token.v1';
   const API = 'api/index.php';
-  const COLLECTIONS = ['usuarios', 'consumos', 'cisternas', 'lecturas', 'medidores', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'];
+  const COLLECTIONS = ['usuarios', 'consumos', 'cisternas', 'lecturas', 'movimientos', 'medidores', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'];
 
   /* ---------- Utilidades de fecha (siempre en hora local) ---------- */
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const ymdhm = (d) => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ymdhms = (d) => `${ymdhm(d)}:${pad(d.getSeconds())}`;
   const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
   const today = () => ymd(new Date());
@@ -34,7 +35,7 @@
   };
   const hoursBetween = (a, b) => Math.max(0, (new Date(b) - new Date(a)) / 36e5);
 
-  AC.date = { pad, ymd, ymdhm, parseYmd, addDays, today, monthRange, hoursBetween };
+  AC.date = { pad, ymd, ymdhm, ymdhms, parseYmd, addDays, today, monthRange, hoursBetween };
 
   /* ---------- Valores por omisión ---------- */
   const DEFAULT_SETTINGS = () => ({
@@ -53,6 +54,12 @@
     ubicaciones: ['Área Norte', 'Área Sur', 'Edificio A', 'Edificio B', 'Baños de alumnos', 'Cafetería', 'Jardines', 'Canchas deportivas', 'Cuarto de bombas', 'Laboratorio', 'Dirección y oficinas']
   });
 
+  /* Tinacos de la escuela: todos de 2,000 L */
+  const TINACO_LITROS = 2000;
+  const TINACOS = [['tq1', 'Tinaco 1', 'Edificio A'], ['tq2', 'Tinaco 2', 'Edificio B'], ['tq3', 'Tinaco 3', 'Baños de alumnos'],
+    ['tq4', 'Tinaco 4', 'Cafetería'], ['tq5', 'Tinaco 5', 'Laboratorio'], ['tq6', 'Tinaco 6', 'Dirección y oficinas']];
+  const tinacoRecords = () => TINACOS.map(([id, nombre, ubicacion]) => ({ id, nombre, ubicacion, tipo: 'Tinaco', capacidad: TINACO_LITROS, estado: 'Activa' }));
+
   /* ---------- Datos de demostración ---------- */
   function mulberry32(a) {
     return function () {
@@ -67,7 +74,7 @@
     const rnd = mulberry32(20261118);
     const now = new Date();
     const settings = DEFAULT_SETTINGS();
-    const db = { version: 3, settings };
+    const db = { version: 3, settings, tinacosV4: true };
     COLLECTIONS.forEach((c) => (db[c] = []));
     let n = 0;
     const id = (p) => `${p}${++n}`;
@@ -83,9 +90,9 @@
 
     // Cisternas
     db.cisternas = [
-      { id: 'ci1', nombre: 'Cisterna principal', ubicacion: 'Área Norte', capacidad: 20000, estado: 'Activa' },
-      { id: 'ci2', nombre: 'Cisterna Edificio B', ubicacion: 'Área Sur', capacidad: 10000, estado: 'Activa' }
-    ];
+      { id: 'ci1', nombre: 'Cisterna 1', ubicacion: 'Área Norte', tipo: 'Cisterna', capacidad: 20000, estado: 'Activa' },
+      { id: 'ci2', nombre: 'Cisterna 2', ubicacion: 'Área Sur', tipo: 'Cisterna', capacidad: 10000, estado: 'Activa' }
+    ].concat(tinacoRecords());
 
     // Medidores de agua: uno de entrada (toma municipal) y submedidores por área
     db.medidores = [
@@ -163,6 +170,28 @@
       });
     });
 
+    // Tinacos: nivel inicial y algunos movimientos de ejemplo (hace 2 días y ayer)
+    const d2 = ymd(addDays(now, -2)); const d1 = ymd(addDays(now, -1));
+    [['tq1', 55], ['tq2', 40], ['tq3', 70], ['tq4', 25], ['tq5', 85], ['tq6', 60]].forEach(([tid, pct]) => {
+      db.lecturas.push({ id: id('l'), cisternaId: tid, fecha: `${d2}T08:00:00`, nivel: pct, usuarioId: 'u3', movimientoId: '' });
+    });
+    const level = (cid) => Number(db.lecturas.filter((l) => l.cisternaId === cid).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0].nivel);
+    const cap = (cid) => db.cisternas.find((c) => c.id === cid).capacidad;
+    const demoMove = (fecha, tipo, origenId, destinoId, litros, notas) => {
+      const mid = id('w');
+      db.movimientos.push({ id: mid, fecha, tipo, origenId, destinoId, litros, origenNombre: origenId ? db.cisternas.find((c) => c.id === origenId).nombre : '', destinoNombre: destinoId ? db.cisternas.find((c) => c.id === destinoId).nombre : '', notas, usuarioId: 'u3' });
+      [[origenId, -1], [destinoId, 1]].forEach(([cid, sg]) => {
+        if (!cid) return;
+        const nivel = Math.round(Math.max(0, Math.min(100, level(cid) + sg * litros / cap(cid) * 100)) * 100) / 100;
+        db.lecturas.push({ id: id('l'), cisternaId: cid, fecha, nivel, usuarioId: 'u3', movimientoId: mid });
+      });
+    };
+    demoMove(`${d2}T09:30:00`, 'Traspaso', 'ci1', 'tq4', 1200, 'Llenado para la cafetería');
+    demoMove(`${d2}T13:10:00`, 'Gasto', 'tq3', '', 650, 'Limpieza de baños');
+    demoMove(`${d1}T07:45:00`, 'Llegada', '', 'tq2', 900, 'Pipa del ayuntamiento');
+    demoMove(`${d1}T10:20:00`, 'Traspaso', 'ci2', 'tq1', 800, '');
+    demoMove(`${d1}T16:05:00`, 'Gasto', 'tq4', '', 480, 'Preparación de alimentos');
+
     // Fugas
     const f1 = { id: id('f'), folio: 4, fecha: `${ymd(addDays(now, -1))}T15:17`, ubicacion: 'Área Norte', descripcion: 'Fuga en la llave del lavabo, gotea constantemente.', prioridad: 'Media', foto: '', estado: 'Pendiente', reportadoPor: 'u4', atendida: '', resuelta: '', notas: '' };
     const f2 = { id: id('f'), folio: 3, fecha: `${ymd(addDays(now, -14))}T10:05`, ubicacion: 'Baños de alumnos', descripcion: 'Sanitario con descarga continua.', prioridad: 'Alta', foto: '', estado: 'Resuelta', reportadoPor: 'u4', atendida: `${ymd(addDays(now, -14))}T10:40`, resuelta: `${ymd(addDays(now, -14))}T16:05`, notas: 'Se cambió el flotador.' };
@@ -220,6 +249,7 @@
     delete d.pipas;
     ['costoPipa', 'capacidadPipa'].forEach((k) => delete d.settings[k]);
     d.consumos.forEach((c) => { if (c.medidorId === undefined) c.medidorId = ''; delete c.cisternaId; });
+    d.cisternas.forEach((c) => { if (!c.tipo) c.tipo = 'Cisterna'; });
     if ((d.version || 1) < 3) {
       // Datos de versiones anteriores: las lecturas de cisterna no corresponden a medidores
       d.consumos.forEach((c) => { if (!c.medidorId) { c.lecturaInicial = ''; c.lecturaFinal = ''; } });
@@ -239,7 +269,15 @@
   function loadLocal() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { db = normalize(JSON.parse(raw)); return; }
+      if (raw) {
+        db = normalize(JSON.parse(raw));
+        if (!db.tinacosV4) {
+          // v4: se agregan los tinacos una sola vez
+          if (!db.cisternas.some((c) => c.tipo === 'Tinaco')) db.cisternas.push(...tinacoRecords().filter((t) => !db.cisternas.some((c) => c.id === t.id)));
+          db.tinacosV4 = true; saveLocal();
+        }
+        return;
+      }
     } catch (e) { /* datos corruptos o sin acceso: se regeneran */ }
     db = seed();
     saveLocal();
@@ -378,6 +416,33 @@
       return true;
     },
 
+    /**
+     * Mueve agua entre depósitos y genera las lecturas resultantes.
+     * tipo: Traspaso (origen → destino) · Llegada (→ destino) · Gasto (origen →)
+     */
+    async moveWater(p) {
+      const litros = Math.round(Number(p.litros));
+      const body = { tipo: p.tipo, origenId: p.tipo === 'Llegada' ? '' : p.origenId || '', destinoId: p.tipo === 'Gasto' ? '' : p.destinoId || '', litros, notas: (p.notas || '').trim() };
+      if (mode === 'api') {
+        const j = await api('POST', 'movimientos', null, body);
+        db.movimientos.push(j.data); (j.lecturas || []).forEach((l) => db.lecturas.push(l)); notify();
+        return j.data;
+      }
+      const err = calc.checkMove(body);
+      if (err) throw new Error(err);
+      const fecha = ymdhms(new Date()); const u = AC.auth && AC.auth.user();
+      const o = body.origenId ? store.find('cisternas', body.origenId) : null;
+      const d = body.destinoId ? store.find('cisternas', body.destinoId) : null;
+      const mov = Object.assign({ id: uid('w'), fecha, origenNombre: o ? o.nombre : '', destinoNombre: d ? d.nombre : '', usuarioId: u ? u.id : '' }, body);
+      [[o, -1], [d, 1]].forEach(([t, sg]) => {
+        if (!t) return;
+        const nivel = Math.round(Math.max(0, Math.min(100, (calc.tankLiters(t.id) + sg * litros) / t.capacidad * 100)) * 100) / 100;
+        db.lecturas.push({ id: uid('l'), cisternaId: t.id, fecha, nivel, usuarioId: mov.usuarioId, movimientoId: mov.id });
+      });
+      db.movimientos.push(mov); notify(); saveLocal();
+      return mov;
+    },
+
     settings: () => db.settings,
     setSettings(patch) {
       const before = JSON.parse(JSON.stringify(db.settings));
@@ -412,7 +477,7 @@
     },
     async clearOperational() {
       if (mode === 'api') { await api('POST', 'clear'); await store.loadAll(); return; }
-      ['consumos', 'lecturas', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'].forEach((c) => (db[c] = []));
+      ['consumos', 'lecturas', 'movimientos', 'suministros', 'fugas', 'mantenimientos', 'metas', 'actividades'].forEach((c) => (db[c] = []));
       saveLocal();
     },
     async exportJSON() {
@@ -510,10 +575,36 @@
     lastReading(cid) {
       return db.lecturas.filter((l) => l.cisternaId === cid).sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0] || null;
     },
-    tankLevels() {
-      const items = db.cisternas.map((c) => {
+    /** Litros actuales de un depósito según su última lectura (0 si no tiene). */
+    tankLiters(cid) {
+      const c = db.cisternas.find((x) => x.id === cid); const l = calc.lastReading(cid);
+      return c && l ? Math.round(Number(l.nivel) * c.capacidad) / 100 : 0;
+    },
+    /** Valida un movimiento de agua; devuelve el mensaje de error o '' si es válido. */
+    checkMove(b) {
+      const fmt = (n) => `${Math.floor(n).toLocaleString('es-MX')} L`;
+      const litros = Number(b.litros);
+      if (!(litros >= 1) || Math.round(litros) !== litros) return 'Escribe una cantidad entera de litros mayor a 0.';
+      const needO = b.tipo !== 'Llegada'; const needD = b.tipo !== 'Gasto';
+      if (needO && !b.origenId) return b.tipo === 'Gasto' ? 'Elige el depósito del que se gastó el agua.' : 'Elige el depósito que entrega el agua.';
+      if (needD && !b.destinoId) return 'Elige el depósito que recibe el agua.';
+      if (needO && needD && b.origenId === b.destinoId) return 'El origen y el destino deben ser diferentes.';
+      const o = needO ? db.cisternas.find((c) => c.id === b.origenId) : null;
+      const d = needD ? db.cisternas.find((c) => c.id === b.destinoId) : null;
+      if ((needO && !o) || (needD && !d)) return 'El depósito indicado no existe.';
+      if (o && litros > Math.floor(calc.tankLiters(o.id))) return `${o.nombre} solo tiene ${fmt(calc.tankLiters(o.id))} disponibles.`;
+      if (d) { const free = d.capacidad - calc.tankLiters(d.id); if (litros > Math.floor(free)) return `En ${d.nombre} solo caben ${fmt(Math.max(0, free))} más (capacidad ${fmt(d.capacidad)}).`; }
+      return '';
+    },
+    /** Resumen de movimientos de un periodo (por día). */
+    moves(from, to) {
+      return db.movimientos.filter((m) => m.fecha.slice(0, 10) >= from && m.fecha.slice(0, 10) <= to).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+    },
+    tankLevels(tipo) {
+      const items = db.cisternas.filter((c) => !tipo || (c.tipo || 'Cisterna') === tipo).map((c) => {
         const l = calc.lastReading(c.id);
-        return { cisterna: c, pct: l ? Number(l.nivel) : null, litros: l ? Math.round(c.capacidad * l.nivel / 100) : null, fecha: l ? l.fecha : null };
+        const litros = l ? Math.round(c.capacidad * Number(l.nivel)) / 100 : null;
+        return { cisterna: c, pct: l ? Math.round(Number(l.nivel)) : null, nivel: l ? Number(l.nivel) : null, litros, fecha: l ? l.fecha : null };
       });
       const withData = items.filter((i) => i.pct !== null);
       const cap = withData.reduce((a, i) => a + Number(i.cisterna.capacidad), 0);

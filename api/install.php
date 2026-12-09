@@ -62,6 +62,27 @@ try {
         $log[] = 'Migración: se eliminó la tabla de pipas (abastecimientos); el suministro ahora se registra con el medidor de entrada.';
     }
     $pdo->exec("DELETE FROM configuracion WHERE clave IN ('costoPipa', 'capacidadPipa')");
+    /* ----- v4: tinacos y movimientos de agua ----- */
+    if (!$hasCol('cisternas', 'tipo')) {
+        $pdo->exec("ALTER TABLE cisternas ADD COLUMN tipo ENUM('Cisterna','Tinaco') NOT NULL DEFAULT 'Cisterna' AFTER ubicacion");
+        $log[] = 'Migración: las cisternas ahora tienen tipo (Cisterna / Tinaco).';
+    }
+    $nivelType = (string)$pdo->query("SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'lecturas' AND COLUMN_NAME = 'nivel'")->fetchColumn();
+    if (strtolower($nivelType) !== 'decimal') {
+        $pdo->exec("ALTER TABLE lecturas MODIFY nivel DECIMAL(5,2) NOT NULL COMMENT 'Porcentaje 0-100 (con decimales)'");
+        $log[] = 'Migración: el nivel de las lecturas ahora admite decimales.';
+    }
+    if (!$hasCol('lecturas', 'id_movimiento')) {
+        $pdo->exec('ALTER TABLE lecturas ADD COLUMN id_movimiento VARCHAR(40) NULL AFTER id_usuario');
+    }
+    // Los tinacos se crean una sola vez (si después se eliminan, no se vuelven a crear)
+    if ($pdo->exec("INSERT IGNORE INTO configuracion (clave, valor) VALUES ('_tinacos_v4', 'true')")) {
+        if (!(int)$pdo->query("SELECT COUNT(*) FROM cisternas WHERE tipo = 'Tinaco'")->fetchColumn()) {
+            $st = $pdo->prepare("INSERT IGNORE INTO cisternas (id_cisterna, nombre, ubicacion, tipo, capacidad, estado) VALUES (?,?,?,'Tinaco'," . TINACO_LITROS . ",'Activa')");
+            foreach (TINACOS as $t) $st->execute($t);
+            $log[] = 'Se crearon ' . count(TINACOS) . ' tinacos de 2,000 L.';
+        }
+    }
     // La cuenta de Dirección de demostración anterior se reemplaza por la de Matus (administrador)
     $old = $pdo->query("SELECT id_usuario FROM usuarios WHERE correo = 'shadday@escuela.edu'")->fetchColumn();
     if ($old) {
@@ -85,9 +106,9 @@ try {
         foreach ($users as $u) $st->execute([$u[0], $u[1], $u[2], password_hash('gota123', PASSWORD_DEFAULT), $u[3]]);
         $log[] = 'Usuarios de demostración creados (contraseña gota123, guardada como hash bcrypt). Cámbiala después de entrar.';
 
-        $st = $pdo->prepare('INSERT INTO cisternas (id_cisterna, nombre, ubicacion, capacidad) VALUES (?,?,?,?)');
-        $st->execute(['ci1', 'Cisterna principal', 'Área Norte', 20000]);
-        $st->execute(['ci2', 'Cisterna Edificio B', 'Área Sur', 10000]);
+        $st = $pdo->prepare("INSERT INTO cisternas (id_cisterna, nombre, ubicacion, tipo, capacidad) VALUES (?,?,?,'Cisterna',?)");
+        $st->execute(['ci1', 'Cisterna 1', 'Área Norte', 20000]);
+        $st->execute(['ci2', 'Cisterna 2', 'Área Sur', 10000]);
         $log[] = 'Cisternas de ejemplo creadas (edítalas con los datos reales de la escuela).';
     } else {
         $log[] = "Ya existen $n usuario(s); no se modificaron.";

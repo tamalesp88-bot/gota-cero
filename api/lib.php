@@ -72,14 +72,27 @@ function models(): array {
         'cisternas' => ['table' => 'cisternas', 'pk' => 'id_cisterna', 'label' => 'Cisterna', 'fields' => [
             'nombre'    => ['nombre', 's', ['req' => 1, 'max' => 60]],
             'ubicacion' => ['ubicacion', 's', ['req' => 1, 'max' => 60]],
+            'tipo'      => ['tipo', 'enum', ['in' => ['Cisterna', 'Tinaco']]],
             'capacidad' => ['capacidad', 'i', ['req' => 1, 'min' => 100, 'max' => 5000000]],
             'estado'    => ['estado', 'enum', ['in' => ['Activa', 'Inactiva']]],
         ]],
         'lecturas' => ['table' => 'lecturas', 'pk' => 'id_lectura', 'label' => 'Lectura de nivel', 'fields' => [
             'cisternaId' => ['id_cisterna', 'fk', ['req' => 1]],
-            'fecha'      => ['fecha', 'dt', ['req' => 1, 'notFuture' => 1]],
-            'nivel'      => ['nivel', 'i', ['req' => 1, 'min' => 0, 'max' => 100]],
+            'fecha'      => ['fecha', 'dts', ['req' => 1, 'notFuture' => 1]],
+            'nivel'      => ['nivel', 'f', ['req' => 1, 'min' => 0, 'max' => 100]],
             'usuarioId'  => ['id_usuario', 'fk', ['server' => 1]],
+            'movimientoId' => ['id_movimiento', 'fk', ['server' => 1]],
+        ]],
+        'movimientos' => ['table' => 'movimientos', 'pk' => 'id_movimiento', 'label' => 'Movimiento de agua', 'fields' => [
+            'fecha'         => ['fecha', 'dts', ['server' => 1]],
+            'tipo'          => ['tipo', 'enum', ['req' => 1, 'in' => ['Traspaso', 'Llegada', 'Gasto']]],
+            'origenId'      => ['id_origen', 'fk', []],
+            'destinoId'     => ['id_destino', 'fk', []],
+            'litros'        => ['litros', 'i', ['req' => 1, 'min' => 1, 'max' => 5000000]],
+            'origenNombre'  => ['origen_nombre', 's', ['server' => 1]],
+            'destinoNombre' => ['destino_nombre', 's', ['server' => 1]],
+            'notas'         => ['notas', 's', ['max' => 300]],
+            'usuarioId'     => ['id_usuario', 'fk', ['server' => 1]],
         ]],
         'consumos' => ['table' => 'consumos', 'pk' => 'id_consumo', 'label' => 'Consumo', 'fields' => [
             'fecha'          => ['fecha', 'd', ['req' => 1, 'notFuture' => 1]],
@@ -155,6 +168,7 @@ function perm_for(string $col, string $op): string {
         'usuarios'       => ['create' => 'usuarios', 'update' => 'usuarios', 'delete' => 'usuarios'],
         'cisternas'      => ['create' => 'delete', 'update' => 'delete', 'delete' => 'delete'],
         'lecturas'       => ['create' => 'cisternas', 'update' => 'delete', 'delete' => 'delete'],
+        'movimientos'    => ['create' => 'cisternas', 'update' => 'nadie', 'delete' => 'delete'],
         'consumos'       => ['create' => 'consumo', 'update' => 'consumo', 'delete' => 'delete'],
         'medidores'      => ['create' => 'delete', 'update' => 'delete', 'delete' => 'delete'],
         'suministros'    => ['create' => 'medidores', 'update' => 'delete', 'delete' => 'delete'],
@@ -188,6 +202,7 @@ function to_db($v, string $type) {
         case 'f': return (float)$v;
         case 'b': return $v ? 1 : 0;
         case 'dt': return str_replace('T', ' ', substr((string)$v, 0, 16)) . ':00';
+        case 'dts': { $v = str_replace('T', ' ', (string)$v); return strlen($v) >= 19 ? substr($v, 0, 19) : substr($v, 0, 16) . ':00'; }
         default: return is_string($v) ? trim($v) : $v;
     }
 }
@@ -199,6 +214,7 @@ function from_db($v, string $type) {
         case 'f': return (float)$v;
         case 'b': return (bool)(int)$v;
         case 'dt': return str_replace(' ', 'T', substr((string)$v, 0, 16));
+        case 'dts': return str_replace(' ', 'T', substr((string)$v, 0, 19));
         case 'd': return substr((string)$v, 0, 10);
         default: return (string)$v;
     }
@@ -245,7 +261,7 @@ function validate_fields(string $col, array $in, bool $creating): array {
                     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) || !strtotime($v)) throw new ApiError("Fecha no válida en \"$key\".", 422);
                     if (!empty($r['notFuture']) && $v > date('Y-m-d')) throw new ApiError('La fecha no puede ser futura.', 422);
                     break;
-                case 'dt':
+                case 'dt': case 'dts':
                     if (!preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $v)) throw new ApiError("Fecha y hora no válidas en \"$key\".", 422);
                     if (!empty($r['notFuture']) && str_replace(' ', 'T', substr($v, 0, 16)) > date('Y-m-d\TH:i', time() + 300)) throw new ApiError('La fecha no puede ser futura.', 422);
                     break;
@@ -380,7 +396,7 @@ function raw_insert(string $col, array $o): void {
         $v = $o[$key];
         if ($col === 'fugas' && $key === 'estado' && $v === 'Abierta') $v = 'Pendiente';
         if ($col === 'fugas' && $key === 'foto') $v = save_photo($vals[0], (string)$v);
-        if (in_array($key, ['fecha', 'atendida', 'resuelta', 'creado'], true) && $type === 'dt' && $v !== '' && $v !== null && strlen((string)$v) === 10) $v .= 'T00:00';
+        if (in_array($key, ['fecha', 'atendida', 'resuelta', 'creado'], true) && ($type === 'dt' || $type === 'dts') && $v !== '' && $v !== null && strlen((string)$v) === 10) $v .= 'T00:00';
         $cols[] = $column; $vals[] = to_db($v, $type);
     }
     if ($col === 'consumos') { $cols[] = 'periodo'; $vals[] = substr((string)$o['fecha'], 0, 7); }
